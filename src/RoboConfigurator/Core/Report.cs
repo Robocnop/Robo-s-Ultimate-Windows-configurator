@@ -51,6 +51,11 @@ namespace RoboConfigurator.Core
                 Row("BIOS", "BIOS", $"{Str(bios["SMBIOSBIOSVersion"])} {Lang.T("from", "du")} {Safe(() => WmiDate(bios["ReleaseDate"]), Unknown)}"),
                 Row("Secure Boot", "Secure Boot", Safe(SystemInfo.SecureBoot, Unknown)),
                 Row("TPM", "TPM", tpm),
+            };
+            if (IsWindowsSandbox())
+                r.Add(Row("Environment", "Environnement", Lang.T("Windows Sandbox (test: Edge and activation skipped)", "Windows Sandbox (test : Edge et activation passés)")));
+            r.AddRange(new[]
+            {
                 "",
                 "WINDOWS",
                 Row("Edition", "Édition", $"{Str(os["Caption"])} {Str(Registry.GetValue(cv, "DisplayVersion", ""))} (build {Str(os["BuildNumber"])}.{Str(Registry.GetValue(cv, "UBR", ""))})"),
@@ -59,7 +64,7 @@ namespace RoboConfigurator.Core
                 Row("Installed on", "Installé le", Safe(() => WmiDate(os["InstallDate"]), Unknown)),
                 "",
                 Lang.T("PROCESSOR", "PROCESSEUR"),
-            };
+            });
             foreach (var cpu in Wmi("SELECT * FROM Win32_Processor"))
                 r.Add($"  {Str(cpu["Name"])} - {cpu["NumberOfCores"]} {Lang.T("cores", "cœurs")} / {cpu["NumberOfLogicalProcessors"]} threads");
 

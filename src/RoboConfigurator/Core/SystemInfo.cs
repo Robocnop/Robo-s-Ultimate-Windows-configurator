@@ -123,6 +123,18 @@ namespace RoboConfigurator.Core
 
         public static bool IsWindowsSandbox() => IsWindowsSandbox(Environment.UserName);
 
+        /// <summary>Étapes impossibles dans Windows Sandbox, relevées lors d'un test réel ; null si l'étape peut y tourner.</summary>
+        public static string SandboxSkipReason(string step)
+        {
+            // Fichiers système en lecture seule, partagés avec l'hôte : la désinstallation échoue (0xEA) jusqu'au délai de 10 min
+            if (step == StepNames.Edge)
+                return Lang.T("Skipped in Windows Sandbox: Edge's files cannot be deleted there", "Passée dans Windows Sandbox : les fichiers d'Edge ne peuvent pas y être supprimés");
+            // Ni VBScript (slmgr.vbs) ni service de licence
+            if (step == StepNames.Activation)
+                return Lang.T("Skipped in Windows Sandbox: it has no Windows licensing", "Passée dans Windows Sandbox : elle n'a pas de gestion des licences Windows");
+            return null;
+        }
+
         public static bool IsAdministrator() =>
             new System.Security.Principal.WindowsPrincipal(System.Security.Principal.WindowsIdentity.GetCurrent())
                 .IsInRole(System.Security.Principal.WindowsBuiltInRole.Administrator);

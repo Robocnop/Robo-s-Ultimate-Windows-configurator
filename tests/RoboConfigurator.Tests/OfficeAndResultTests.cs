@@ -96,6 +96,15 @@ namespace RoboConfigurator.Tests
         }
 
         [Fact]
+        public void WindowsSandbox_SkipsOnlyTheStepsThatCannotRunThere()
+        {
+            var skipped = StepNames.All.Where(s => SystemInfo.SandboxSkipReason(s) != null).ToArray();
+            Assert.Equal(new[] { StepNames.Edge, StepNames.Activation }.OrderBy(s => s), skipped.OrderBy(s => s));
+            Lang.Set("fr");
+            Assert.StartsWith("Passée dans Windows Sandbox", SystemInfo.SandboxSkipReason(StepNames.Edge));
+        }
+
+        [Fact]
         public void Config_NewFieldsRoundTrip_OldConfigsGetDefaults()
         {
             using (var dir = new TempDir())

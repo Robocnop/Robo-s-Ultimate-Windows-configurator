@@ -61,6 +61,7 @@ namespace RoboConfigurator.Core
         private readonly bool _simulation;
         private readonly IDictionary<string, StepItem> _items;
         private readonly RunResult _result = new RunResult();
+        private readonly HashSet<string> _sandboxSkipped = new HashSet<string>();
 
         public Engine(RunConfig config, string workDir, string configFile, StepState state, OemKey oemKey,
                       bool simulation, IDictionary<string, StepItem> items)
@@ -142,12 +143,10 @@ namespace RoboConfigurator.Core
             {
                 if (!_config.Has(step)) Set(step, StepStatus.Skipped, Lang.T("Not selected in the settings", "Non cochée dans la configuration"));
                 else if (_state.IsDone(step)) Set(step, StepStatus.AlreadyDone, Lang.T("Done during a previous run", "Faite lors d'un lancement précédent"));
-                // Sandbox : fichiers système de l'hôte en lecture seule (Edge), ni VBScript ni service de licence (activation)
-                else if ((step == StepNames.Edge || step == StepNames.Activation) && !_simulation && SystemInfo.IsWindowsSandbox())
+                else if (!_simulation && SystemInfo.IsWindowsSandbox() && SystemInfo.SandboxSkipReason(step) != null)
                 {
-                    Set(step, StepStatus.Skipped, step == StepNames.Edge
-                        ? Lang.T("Skipped in Windows Sandbox: Edge's files cannot be deleted there", "Passée dans Windows Sandbox : les fichiers d'Edge ne peuvent pas y être supprimés")
-                        : Lang.T("Skipped in Windows Sandbox: it has no Windows licensing", "Passée dans Windows Sandbox : elle n'a pas de gestion des licences Windows"));
+                    _sandboxSkipped.Add(step);
+                    Set(step, StepStatus.Skipped, SystemInfo.SandboxSkipReason(step));
                     Log.Warn(Lang.T($"Windows Sandbox detected: {StepNames.Display(step)} is skipped", $"Windows Sandbox détecté : {StepNames.Display(step)} est passée"));
                 }
                 else { Set(step, StepStatus.Pending, Lang.T("Waiting", "En attente")); todo.Add(step); }
@@ -1082,6 +1081,8 @@ namespace RoboConfigurator.Core
                 {
                     case StepStatus.Skipped when _result.Stopped.Contains(s):
                         Add(s, OutcomeKind.Warning, Lang.T("NOT STARTED (stop requested)", "NON LANCÉE (arrêt demandé)")); break;
+                    case StepStatus.Skipped when _sandboxSkipped.Contains(s):
+                        Add(s, OutcomeKind.Skipped, Lang.T("SKIPPED (Windows Sandbox)", "PASSÉE (Windows Sandbox)")); break;
                     case StepStatus.Skipped: Add(s, OutcomeKind.Skipped, Lang.T("skipped", "ignorée")); break;
                     case StepStatus.AlreadyDone: Add(s, OutcomeKind.Ok, Lang.T("OK (previous run)", "OK (lancement précédent)")); break;
                     case StepStatus.Done: Add(s, OutcomeKind.Ok, "OK"); break;
