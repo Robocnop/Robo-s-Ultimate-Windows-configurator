@@ -27,4 +27,4 @@ Affiche (`brag.jpg`, `brag.fr.jpg`, image 0 des vidéos) : 18,9 s, la page Barre
 
 ## Régénérer
 Dans `brag-output/work` : `VIDEO_LANG=en node capture.mjs frames` (ou `fr`), `python synth.py`, puis ffmpeg (images + `audio.wav` → `brag.mp4` / `brag.fr.mp4`). Les textes des deux langues sont dans l'objet `S` de `video.html`.
-`README.md` affiche l'affiche `brag.jpg`, qui ouvre `brag.mp4` ; `README.fr.md` fait de même avec `brag.fr.jpg` et `brag.fr.mp4`. Pour un lecteur intégré, glisser le mp4 dans un commentaire de ticket sur github.com (sans l'envoyer) et mettre l'adresse user-attachments obtenue dans `<video src="..." controls muted></video>`.
+`README.md` affiche `brag.mp4` et `README.fr.md` affiche `brag.fr.mp4`, envoyés sur GitHub (adresses user-attachments) : après une nouvelle version, glisser les nouveaux mp4 dans un commentaire de ticket (sans l'envoyer) et remplacer les adresses.

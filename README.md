@@ -28,7 +28,7 @@
 <table>
 <tr>
 <td width="40%">
-<a href="brag-output/brag.mp4"><img src="brag-output/brag.jpg" alt="v2.8 video: the app sets up the PC, then Command Prompt is pinned right next to PowerShell"></a>
+<video src="https://github.com/user-attachments/assets/0899bf5c-f156-46f8-a83d-7d801201e16a" controls muted></video>
 </td>
 <td>
 
