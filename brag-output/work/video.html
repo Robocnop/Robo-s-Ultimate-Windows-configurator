@@ -40,25 +40,32 @@
   .row .rs { margin-left: auto; font-size: 25px; white-space: nowrap; }
   .tag { font-size: 18px; font-weight: 700; padding: 3px 12px; border-radius: 999px; letter-spacing: .5px; }
   .chip { font-size: 40px; font-weight: 700; padding: 16px 28px; border-radius: 999px; white-space: nowrap; }
-  /* Page Applications (v2.6) */
-  #apps { left: 50px; width: 980px; top: 700px; height: 660px; border-radius: 16px; overflow: hidden;
+  /* Page Barre des tâches (v2.8) */
+  #apps { left: 50px; width: 980px; top: 690px; height: 690px; border-radius: 16px; overflow: hidden;
           background: #202020; box-shadow: 0 40px 120px rgba(0,0,0,.45), 0 0 0 1.5px rgba(128,128,128,.25); }
-  #appsnav { position: absolute; left: 0; top: 0; bottom: 0; width: 190px; padding: 34px 12px; background: #1c1c1c; }
-  .nav { height: 58px; border-radius: 8px; display: flex; align-items: center; gap: 16px; padding: 0 18px;
-         font-size: 25px; color: #f2f2f2; position: relative; }
+  #appsnav { position: absolute; left: 0; top: 0; bottom: 0; width: 222px; padding: 34px 10px; background: #1c1c1c; }
+  .nav { height: 56px; border-radius: 8px; display: flex; align-items: center; padding: 0 16px;
+         font-size: 21px; color: #f2f2f2; position: relative; white-space: nowrap; }
   .nav.on { background: rgba(255,255,255,.07); }
-  .nav.on::before { content: ''; position: absolute; left: 0; top: 18px; width: 4px; height: 22px; border-radius: 2px; background: #60cdff; }
-  #appshead { position: absolute; left: 222px; top: 30px; right: 30px; color: #fff; }
+  .nav.on::before { content: ''; position: absolute; left: 0; top: 17px; width: 4px; height: 22px; border-radius: 2px; background: #60cdff; }
+  #appshead { position: absolute; left: 250px; top: 28px; right: 28px; color: #fff; }
   #appshead .t { font-size: 40px; font-weight: 600; }
-  #appshead .c { font-size: 22px; color: #c5c5c5; margin-top: 6px; }
-  #appgrid { position: absolute; left: 222px; top: 150px; right: 22px; display: grid;
-             grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
-  .app { height: 104px; border-radius: 10px; background: #2b2b2b; border: 1.5px solid #383838; display: flex;
-         align-items: center; gap: 10px; padding: 0 12px; font-size: 22px; color: #fff; white-space: nowrap; overflow: hidden; }
-  .app img { width: 40px; height: 40px; flex: none; }
+  #appshead .c { font-size: 20px; color: #c5c5c5; margin-top: 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .pin { position: absolute; left: 250px; right: 24px; height: 78px; border-radius: 10px; background: #2b2b2b;
+         border: 1.5px solid #383838; display: flex; align-items: center; gap: 16px; padding: 0 16px; color: #fff; }
+  .pin .nm { font-size: 24px; font-weight: 600; }
+  .pin .hn { font-size: 18px; color: #c5c5c5; margin-top: 1px; }
+  .pin .ar { margin-left: auto; display: flex; gap: 8px; }
+  .pin .ar div { width: 46px; height: 40px; border-radius: 6px; background: #3a3a3a; border: 1px solid #454545;
+                 display: flex; align-items: center; justify-content: center; }
   .cb { width: 26px; height: 26px; border-radius: 6px; border: 2.5px solid #9a9a9a; flex: none; position: relative; }
   .cb.on { background: #60cdff; border-color: #60cdff; }
   .cb svg { position: absolute; inset: 2px; }
+  #tb { left: 120px; width: 840px; top: 1418px; height: 96px; border-radius: 18px; background: rgba(28,28,28,.92);
+        border: 1.5px solid rgba(255,255,255,.12); box-shadow: 0 24px 70px rgba(0,0,0,.45); }
+  .tbi { position: absolute; top: 14px; width: 68px; height: 68px; border-radius: 10px; display: flex;
+         align-items: center; justify-content: center; }
+  .tbi img, .tbi svg { width: 50px; height: 50px; }
 </style>
 </head>
 <body>
@@ -100,19 +107,23 @@
   </div>
   <div id="chips" class="abs" style="left:30px;width:1020px;top:1440px;display:flex;flex-wrap:wrap;justify-content:center;gap:18px"></div>
 
-  <!-- Scène 4 : le choix des applis Ninite (v2.6) -->
-  <div id="s4new" class="abs" style="left:240px;width:600px;top:330px;text-align:center">
+  <!-- Scène 4 : la page Barre des tâches (v2.8) -->
+  <div id="s4new" class="abs" style="left:240px;width:600px;top:320px;text-align:center">
     <span style="display:inline-block;font-size:38px;font-weight:800;padding:14px 34px;border-radius:999px;background:rgba(76,194,255,.16);color:#4cc2ff;border:2px solid rgba(76,194,255,.5)" data-t="newPill"></span>
   </div>
-  <div id="s4h" class="abs center h1" style="top:470px;color:#f2f6fb" data-t="appsTitle"></div>
+  <div id="s4h" class="abs center h1" style="top:455px;color:#f2f6fb" data-t="pinsTitle"></div>
   <div id="apps" class="abs">
     <div id="appsnav"></div>
-    <div id="appshead"><div class="t">Applications</div><div class="c" id="appscount"></div></div>
-    <div id="appgrid"></div>
+    <div id="appshead"><div class="t" data-t="pinsPage"></div><div class="c" id="appscount"></div></div>
+    <div id="pinrows"></div>
   </div>
-  <div id="s4c" class="abs center" style="top:1420px;font-size:40px;font-weight:600;color:#c7d3e3;line-height:1.3" data-t="appsCaption"></div>
+  <div id="tb" class="abs"></div>
+  <div id="s4c" class="abs center" style="top:1565px;font-size:40px;font-weight:600;color:#c7d3e3;line-height:1.3" data-t="pinsCaption"></div>
 
   <!-- Scène 5 -->
+  <div id="s5pill" class="abs" style="left:40px;width:1000px;top:330px;text-align:center">
+    <span style="display:inline-block;font-size:34px;font-weight:700;padding:12px 30px;border-radius:999px;background:rgba(76,194,255,.14);color:#4cc2ff;border:2px solid rgba(76,194,255,.45)" data-t="outroPill"></span>
+  </div>
   <div id="s5title" class="abs center" style="top:470px;font-size:110px;font-weight:800;letter-spacing:-3px;line-height:1"><span class="grad">Robo's<br>Ultimate<br>Windows<br>Configurator</span></div>
   <div id="s5btn" class="abs" style="left:150px;width:780px;top:990px;height:118px;border-radius:999px;display:flex;align-items:center;justify-content:center;gap:22px;background:#0078d4;color:#fff;font-size:50px;font-weight:700;box-shadow:0 20px 60px rgba(0,120,212,.45)">
     <img width="64" height="64" src="logos/roboconfig.png" alt="" style="border-radius:14px;box-shadow:0 0 0 3px rgba(255,255,255,.85)">
@@ -144,19 +155,23 @@ const S = {
     status: ['Waiting', 'In progress', 'Done'], tag: 'NEW',
     steps: [
       ['Ninite', 'Installing Chrome, Firefox, VLC, Discord...', 'Done'],
+      ['BatteryHub (wireless batteries)', 'Installing BatteryHub 1.5.1...', 'Starts with Windows'],
       ['CrapFixer', null, 'Done'],
       ['Uninstall Microsoft Edge', 'Official uninstaller...', 'Uninstalled, WebView2 kept'],
-      ['Taskbar', 'File Explorer, Firefox, Terminal, PowerShell...', 'Pinned at next sign-in'],
-      ['Microsoft Office', 'Installing Office...', 'Installed'],
+      ['Taskbar', 'Command Prompt next to PowerShell...', 'Pinned at next sign-in'],
+      ['Microsoft Office', 'Microsoft 365 · English · 64-bit...', 'Installed from Microsoft'],
       ['Windows activation', 'Checking...', 'Windows is activated'],
-      ['PC name', '...', 'Will be named “LIVING-PC”'],
-      ['PC report', '...', 'Copied to the desktop'],
+      ['Result page', '...', 'Opens after the restart'],
     ],
     tweak: 'Tweak', removed: 'App removed: ',
-    chips: ['47 tweaks', 'dark theme', 'Edge gone', 'Office installed'],
-    newPill: 'New · v2.6', appsTitle: 'Pick your apps.<br><span class="grad">Ninite does the rest.</span>',
-    nav: ['PC', 'Applications', 'Options'], count: n => `${n} apps selected`,
-    appsCaption: '80+ apps, each with its logo.<br>The usual ones are already checked.',
+    chips: ['BatteryHub', 'dark theme', 'Edge gone', 'Office in your language'],
+    newPill: 'New · v2.8', pinsTitle: 'Your taskbar.<br><span class="grad">In your order.</span>',
+    nav: ['PC', 'Applications', 'Taskbar', 'Options'], pinsPage: 'Taskbar',
+    count: (n, names) => `${n} pin(s), from left to right: ${names}`,
+    pins: { explorer: ['File Explorer', 'Built into Windows'], firefox: ['Firefox', 'Installed'], powershell: ['Windows PowerShell', 'Installed'],
+            settings: ['Settings', 'Built into Windows'], controlpanel: ['Control Panel', 'Installed'], cmd: ['Command Prompt', 'Installed'] },
+    pinsCaption: 'Command Prompt, right next to PowerShell.<br>Check it, move it, done.',
+    outroPill: 'v2.8 · BatteryHub · Office in your language',
     outroOs: 'Windows 10 &amp; 11 · one exe, nothing to install',
   },
   fr: {
@@ -166,19 +181,23 @@ const S = {
     status: ['En attente', 'En cours', 'Terminée'], tag: 'NOUVEAU',
     steps: [
       ['Ninite', 'Installation de Chrome, Firefox, VLC, Discord...', 'Terminée'],
+      ['BatteryHub (batteries sans fil)', 'Installation de BatteryHub 1.5.1...', 'Démarre avec Windows'],
       ['CrapFixer', null, 'Terminée'],
       ['Désinstaller Microsoft Edge', 'Désinstalleur officiel...', 'Désinstallé, WebView2 conservé'],
-      ['Barre des tâches', 'Explorateur, Firefox, Terminal, PowerShell...', 'Épinglé à la prochaine session'],
-      ['Microsoft Office', 'Installation d\'Office...', 'Installé'],
+      ['Barre des tâches', 'Invite de commandes à côté de PowerShell...', 'Épinglé à la prochaine session'],
+      ['Microsoft Office', 'Microsoft 365 · français · 64 bits...', 'Installé depuis Microsoft'],
       ['Activation de Windows', 'Vérification...', 'Windows est activé'],
-      ['Nom du PC', '...', 'S\'appellera « PC-SALON »'],
-      ['Rapport du poste', '...', 'Copié sur le Bureau'],
+      ['Page de résultat', '...', 'S\'ouvre après le redémarrage'],
     ],
     tweak: 'Réglage', removed: 'Appli supprimée : ',
-    chips: ['47 tweaks', 'thème sombre', 'Edge viré', 'Office installé'],
-    newPill: 'Nouveau · v2.6', appsTitle: 'Choisis tes applis.<br><span class="grad">Ninite fait le reste.</span>',
-    nav: ['Poste', 'Applications', 'Options'], count: n => `${n} applis sélectionnées`,
-    appsCaption: 'Plus de 80 applis, chacune avec son logo.<br>Les habituelles sont déjà cochées.',
+    chips: ['BatteryHub', 'thème sombre', 'Edge viré', 'Office en français'],
+    newPill: 'Nouveau · v2.8', pinsTitle: 'Ta barre des tâches.<br><span class="grad">Dans ton ordre.</span>',
+    nav: ['Poste', 'Applications', 'Barre des tâches', 'Options'], pinsPage: 'Barre des tâches',
+    count: (n, names) => `${n} épingle(s), de gauche à droite : ${names}`,
+    pins: { explorer: ['Explorateur de fichiers', 'Intégré à Windows'], firefox: ['Firefox', 'Installé'], powershell: ['Windows PowerShell', 'Installé'],
+            settings: ['Paramètres', 'Intégré à Windows'], controlpanel: ['Panneau de configuration', 'Installé'], cmd: ['Invite de commandes', 'Installé'] },
+    pinsCaption: 'L’invite de commandes, juste à côté de PowerShell.<br>Tu coches, tu ranges, c’est fait.',
+    outroPill: 'v2.8 · BatteryHub · Office dans ta langue',
     outroOs: 'Windows 10 &amp; 11 · un seul exe, rien à installer',
   },
 }[LANG];
@@ -221,6 +240,7 @@ const choreEls = CHORES.map((txt, i) => {
 const G = 'fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"';
 const GLYPH = {
   apps: `<svg viewBox="0 0 32 32" ${G}><rect x="5" y="5" width="9" height="9" rx="1.5"/><rect x="5" y="18" width="9" height="9" rx="1.5"/><rect x="18" y="18" width="9" height="9" rx="1.5"/><path d="M22.5 5v9M18 9.5h9"/></svg>`,
+  battery: `<svg viewBox="0 0 32 32" ${G}><rect x="3" y="10" width="22" height="12" rx="2.5"/><path d="M28 14v4M8 14v4M12.5 14v4M17 14v4"/></svg>`,
   broom: `<svg viewBox="0 0 32 32" ${G}><path d="M26 5L15 16"/><path d="M15 16l-4-1-6 6 6 6 6-6-1-4z"/><path d="M9 23l3-3M12 25l2-2"/></svg>`,
   globe: `<svg viewBox="0 0 32 32" ${G}><circle cx="16" cy="16" r="11"/><path d="M5 16h22M16 5c-4 4-4 18 0 22M16 5c4 4 4 18 0 22"/></svg>`,
   pin: `<svg viewBox="0 0 32 32" ${G}><path d="M19 4l9 9-4 1-5 5 1 5-2 2-5-5-7 7M19 4l-1 4-5 5-5-1-2 2 5 5"/></svg>`,
@@ -230,11 +250,12 @@ const GLYPH = {
   report: `<svg viewBox="0 0 32 32" ${G}><path d="M8 4h11l6 6v18H8z"/><path d="M12 15h9M12 19h9M12 23h6"/></svg>`,
 };
 // [glyphe, nom, début, fin, détails en cours [t, texte] (null = CrapFixer), détail final, nouveau ?]
-const TIMES = [[7.95, 8.6], [8.6, 11.4], [11.4, 12.0], [12.0, 12.55], [12.55, 13.05], [13.05, 13.35], [13.35, 13.55], [13.55, 13.8]];
-const GLYPHS = ['apps', 'broom', 'globe', 'pin', 'doc', 'shield', 'rename', 'report'];
+const TIMES = [[7.95, 8.35], [8.35, 8.8], [8.8, 11.4], [11.4, 12.0], [12.0, 12.55], [12.55, 13.05], [13.05, 13.4], [13.4, 13.8]];
+const GLYPHS = ['apps', 'battery', 'broom', 'globe', 'pin', 'doc', 'shield', 'report'];
+const NEW = [false, true, false, false, true, true, false, true];   // nouveautés de la v2.8
 const STEPS = S.steps.map(([name, running, final], i) =>
-  [GLYPHS[i], name, TIMES[i][0], TIMES[i][1], running === null ? null : [[TIMES[i][0], running]], final, i === 0]);
-const TWEAKS = 47, CF_START = 8.6, CF_END = 10.95;
+  [GLYPHS[i], name, TIMES[i][0], TIMES[i][1], running === null ? null : [[TIMES[i][0], running]], final, NEW[i]]);
+const TWEAKS = 47, CF_START = 8.8, CF_END = 10.95;
 const DARK_TWEAK = 23;
 const tweakTime = n => lerp(CF_START + .1, CF_END, (n - 1) / (TWEAKS - 1));
 const T_DARK = tweakTime(DARK_TWEAK);
@@ -262,7 +283,7 @@ const rowEls = STEPS.map(([gl, name, , , , , isNew]) => {
   return d;
 });
 
-const CHIPS = [[S.chips[0], tweakTime(30)], [S.chips[1], T_DARK + .3], [S.chips[2], 12.0], [S.chips[3], 13.05]];
+const CHIPS = [[S.chips[0], 8.8], [S.chips[1], T_DARK + .3], [S.chips[2], 12.0], [S.chips[3], 13.05]];
 const chipEls = CHIPS.map(([txt]) => {
   const d = document.createElement('div');
   d.className = 'chip';
@@ -272,27 +293,37 @@ const chipEls = CHIPS.map(([txt]) => {
 });
 
 // ---------------------------------------------------------------------------
-// Scène 4 : la page Applications, avec les icônes de l'application (Assets/AppIcons)
+// Scène 4 : la page Barre des tâches (MainWindow.xaml, PinsPage)
 // ---------------------------------------------------------------------------
-$('appsnav').innerHTML = S.nav.map((n, i) => `<div class="nav${i === 1 ? ' on' : ''}">${n}</div>`).join('');
-// [icône, nom, coché au départ]
-const APPS = [
-  ['chrome', 'Chrome', true], ['firefox', 'Firefox', true], ['7zip', '7-Zip', true],
-  ['foxit', 'Foxit Reader', true], ['notepadplusplus', 'Notepad++', true], ['vlc', 'VLC', false],
-  ['discord', 'Discord', false], ['spotify', 'Spotify', false], ['vscode', 'VS Code', false],
-  ['steam', 'Steam', false], ['gimp', 'GIMP', false], ['zoom', 'Zoom', false],
-];
+$('appsnav').innerHTML = S.nav.map((n, i) => `<div class="nav${i === 2 ? ' on' : ''}">${n}</div>`).join('');
 const CHECK = '<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="#000" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-const appEls = APPS.map(([ic, name]) => {
+const ARROW = d => `<svg width="22" height="22" viewBox="0 0 24 24"><path d="${d}" fill="none" stroke="#e6e6e6" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+const TBICON = {
+  explorer: '<img src="logos/explorer.png" alt="">', firefox: '<img src="logos/firefox.png" alt="">',
+  powershell: '<img src="logos/powershell.png" alt="">',
+  cmd: '<svg viewBox="0 0 48 48"><rect x="3" y="7" width="42" height="34" rx="4" fill="#1e1e1e" stroke="#8a8a8a" stroke-width="2"/><rect x="3" y="7" width="42" height="7" rx="3" fill="#8a8a8a"/><path d="M11 22l6 5-6 5" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path d="M21 33h12" stroke="#fff" stroke-width="3" stroke-linecap="round"/></svg>',
+  settings: '<svg viewBox="0 0 48 48"><g fill="none" stroke="#b8b8b8" stroke-width="3.2" stroke-linejoin="round"><path d="M24 6l4 4.5 6-1 1.5 5.8 5.5 2.7-2 5.6 2 5.6-5.5 2.7-1.5 5.8-6-1-4 4.5-4-4.5-6 1-1.5-5.8-5.5-2.7 2-5.6-2-5.6 5.5-2.7 1.5-5.8 6 1z"/><circle cx="24" cy="24" r="6.5"/></g></svg>',
+  controlpanel: '<svg viewBox="0 0 48 48"><rect x="5" y="8" width="38" height="28" rx="3" fill="#2a6fdb"/><rect x="9" y="12" width="30" height="20" rx="1.5" fill="#cfe3ff"/><path d="M13 27l6-7 5 5 4-4 7 6" fill="none" stroke="#2a6fdb" stroke-width="2.6" stroke-linejoin="round"/><path d="M18 41h12M24 36v5" stroke="#9a9a9a" stroke-width="3" stroke-linecap="round"/></svg>',
+};
+// Ordre de départ ; l'invite de commandes, décochée, est remontée juste avant PowerShell (= ordre par défaut de l'appli)
+const PIN_IDS = ['explorer', 'firefox', 'powershell', 'settings', 'controlpanel', 'cmd'];
+const pinEls = PIN_IDS.map(id => {
   const d = document.createElement('div');
-  d.className = 'app';
-  d.innerHTML = `<div class="cb"></div><img src="logos/app-${ic}.png" alt=""><span>${name}</span>`;
-  $('appgrid').appendChild(d);
+  d.className = 'pin';
+  d.innerHTML = `<div class="cb"></div><div><div class="nm">${S.pins[id][0]}</div><div class="hn">${S.pins[id][1]}</div></div>
+    <div class="ar"><div class="up">${ARROW('M12 19V5M6 11l6-6 6 6')}</div><div>${ARROW('M12 5v14M6 13l6 6 6-6')}</div></div>`;
+  $('pinrows').appendChild(d);
   return d;
 });
-const T_DROP = 16.0;                       // les tuiles arrivent
-const PICKED = [5, 6, 7, 8];               // VLC, Discord, Spotify, VS Code : cochées une à une
-const PIN_T = PICKED.map((_, i) => 16.55 + i * .38);
+$('tb').innerHTML = `<div class="tbi" id="tbstart"><img src="logos/windows.svg" alt="" style="width:40px;height:40px"></div>` +
+  PIN_IDS.map(id => `<div class="tbi" data-id="${id}">${TBICON[id]}</div>`).join('');
+const tbEls = PIN_IDS.map(id => $('tb').querySelector(`[data-id="${id}"]`));
+const T_DROP = 16.0;                                   // les épingles arrivent
+const PIN_T = [16.55, 16.93, 17.31, 17.69];            // coche, puis trois clics sur la flèche du haut
+const CMD = PIN_IDS.indexOf('cmd');
+// Place de l'invite de commandes dans la liste après chaque clic
+const cmdSlot = t => 5 - PIN_T.slice(1).filter(x => t >= x).length;
+function order(slot) { const o = PIN_IDS.filter(id => id !== 'cmd'); o.splice(slot, 0, 'cmd'); return o; }
 
 // Chronologie partagée avec la bande-son
 window.DURATION = DURATION;
@@ -422,31 +453,64 @@ window.render = function (t) {
     el.style.border = `2px solid ${D < .5 ? 'rgba(0,120,212,.35)' : 'rgba(76,194,255,.4)'}`;
   });
 
-  // Scène 4 : le choix des applis
+  // Scène 4 : la barre des tâches
   show($('s4new'), t, 14.45, .4, 19.9, .3, 24, 0, .2);
   show($('s4h'), t, 14.6, .45, 19.9, .3, 30);
   show($('apps'), t, 14.95, .5, 19.95, .3, 60);
-  let selected = 0;
-  appEls.forEach((el, i) => {
-    const p = eOut(prog(t, T_DROP + i * .04, .35));
+  show($('tb'), t, 15.3, .45, 19.95, .3, 50);
+  const cmdOn = t >= PIN_T[0];
+  // Position animée de chaque ligne : la ligne déplacée glisse vers sa nouvelle place
+  const slotNow = cmdSlot(t);
+  const k = PIN_T.slice(1).filter(x => t >= x).pop();
+  const mv = k === undefined ? 1 : eInOut(prog(t, k, .3));
+  const oNow = order(slotNow), oBefore = order(k === undefined ? slotNow : slotNow + 1);
+  pinEls.forEach((el, i) => {
+    const id = PIN_IDS[i];
+    const y = lerp(oBefore.indexOf(id), oNow.indexOf(id), mv);
+    const p = eOut(prog(t, T_DROP + i * .05, .35));
+    el.style.top = (142 + y * 88) + 'px';
     el.style.opacity = p;
     el.style.transform = `translateY(${(1 - p) * 40}px)`;
-    const k = PICKED.indexOf(i);
-    const on = APPS[i][2] || (k >= 0 && t >= PIN_T[k]);
-    if (on) selected++;
+    el.style.zIndex = id === 'cmd' ? 2 : 1;
+    const on = id !== 'cmd' || cmdOn;
     const cb = el.querySelector('.cb');
     cb.className = 'cb' + (on ? ' on' : '');
     cb.innerHTML = on ? CHECK : '';
-    const pop = k >= 0 ? back(prog(t, PIN_T[k], .3)) : 1;
-    cb.style.transform = `scale(${k >= 0 && t >= PIN_T[k] ? .7 + .3 * pop : 1})`;
-    const glow = k >= 0 && t >= PIN_T[k] ? Math.max(0, 1 - prog(t, PIN_T[k] + .2, .6)) : 0;
-    el.style.borderColor = glow > 0 ? `rgba(96,205,255,${.4 + .6 * glow})` : '#383838';
-    el.style.boxShadow = `0 0 ${30 * glow}px rgba(96,205,255,${.5 * glow})`;
+    if (id === 'cmd') {
+      const pop = back(prog(t, PIN_T[0], .3));
+      cb.style.transform = `scale(${cmdOn ? .7 + .3 * pop : 1})`;
+      const glow = cmdOn ? Math.max(0, 1 - prog(t, PIN_T[3] + .35, .7)) : 0;
+      el.style.borderColor = glow > 0 ? `rgba(96,205,255,${.4 + .6 * glow})` : '#383838';
+      el.style.boxShadow = `0 0 ${30 * glow}px rgba(96,205,255,${.5 * glow})`;
+      const up = el.querySelector('.up');
+      const hit = PIN_T.slice(1).some(x => t >= x - .08 && t < x + .12);
+      up.style.background = hit ? '#60cdff' : '#3a3a3a';
+      up.querySelector('path').style.stroke = hit ? '#000' : '#e6e6e6';
+    }
   });
-  $('appscount').textContent = S.count(selected);
-  show($('s4c'), t, 18.15, .45, 19.95, .3, 24);
+  const pinned = oNow.filter(id => id !== 'cmd' || cmdOn);
+  $('appscount').textContent = S.count(pinned.length, pinned.map(id => S.pins[id][0]).join(', '));
+  // Barre des tâches : les icônes suivent l'ordre de la liste, centrées comme sur Windows 11
+  const cmdIn = eOut(prog(t, PIN_T[0], .35));            // 0 = invite absente de la barre, 1 = présente
+  const ypos = id => lerp(oBefore.indexOf(id), oNow.indexOf(id), mv);
+  const yc = ypos('cmd');
+  const x0 = (840 - (6 + cmdIn) * 84) / 2 + 8;            // bouton Démarrer + 5 épingles + l'invite qui arrive
+  $('tbstart').style.left = x0 + 'px';
+  tbEls.forEach((el, i) => {
+    const id = PIN_IDS[i];
+    const y = ypos(id);
+    // Les icônes après l'invite lui font de la place à mesure qu'elle arrive ; pendant un échange, elles glissent
+    const pos = id === 'cmd' ? y : y - (1 - cmdIn) * clamp(y - yc + .5);
+    el.style.left = (x0 + 84 * (pos + 1)) + 'px';
+    const vis = id === 'cmd' ? cmdIn : eOut(prog(t, T_DROP + .2 + i * .05, .3));
+    el.style.opacity = vis;
+    el.style.transform = `translateY(${(1 - vis) * 24}px) scale(${id === 'cmd' ? .6 + .4 * back(prog(t, PIN_T[0], .35)) : 1})`;
+    el.style.background = id === 'cmd' && cmdOn ? `rgba(96,205,255,${.22 * Math.max(0, 1 - prog(t, PIN_T[3] + .35, .7))})` : 'transparent';
+  });
+  show($('s4c'), t, 18.0, .45, 19.95, .3, 24);
 
   // Scène 5 : outro
+  show($('s5pill'), t, 20.5, .45, 99, 1, 24, 0, .15);
   show($('s5title'), t, 20.35, .6, 99, 1, 50, 0, .06);
   show($('s5btn'), t, 20.75, .45, 99, 1, 30, 0, .2);
   show($('s5os'), t, 21.05, .4, 99, 1, 24);

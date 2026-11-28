@@ -1,7 +1,7 @@
 EN
-Fresh Windows install → one double-click on RoboConfigurator.exe → the apps you picked installed, 47 tweaks applied, dark theme, bloatware and Edge gone, taskbar sorted, Office installed, Windows activated. New in v2.6: pick from 80+ Ninite apps, each with its logo.
+Fresh Windows install → one double-click on RoboConfigurator.exe → your apps, BatteryHub, 47 tweaks and dark theme, Edge gone, Office from Microsoft in your language, and a result page when it's done. New in v2.8: pick your taskbar pins and their order, with Command Prompt right next to PowerShell.
 
 FR
-Windows fraîchement installé → un double-clic sur RoboConfigurator.exe → les applis choisies installées, 47 tweaks appliqués, thème sombre, bloatware et Edge virés, barre des tâches rangée, Office installé, Windows activé. Nouveau en v2.6 : plus de 80 applis Ninite au choix, chacune avec son logo.
+Windows fraîchement installé → un double-clic sur RoboConfigurator.exe → tes applis, BatteryHub, 47 tweaks et thème sombre, Edge viré, Office de chez Microsoft dans ta langue, et une page de résultat à la fin. Nouveau en v2.8 : tu choisis les épingles de ta barre des tâches et leur ordre, avec l'invite de commandes juste à côté de PowerShell.
 
 github.com/Robocnop/Robo-s-Ultimate-Windows-configurator
