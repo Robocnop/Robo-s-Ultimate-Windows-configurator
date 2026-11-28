@@ -209,6 +209,33 @@ namespace RoboConfigurator.Core
             p.WaitForExit(10000);
         }
 
+        /// <summary>
+        /// Cible d'un raccourci .lnk, avec ses arguments (« chemin|arguments », chemin en minuscules et sans variables),
+        /// ou null s'il ne peut pas être lu. Lu par WScript.Shell, présent sur tout Windows.
+        /// </summary>
+        public static string ShortcutTarget(string lnk)
+        {
+            object shell = null, shortcut = null;
+            try
+            {
+                var type = Type.GetTypeFromProgID("WScript.Shell");
+                if (type == null || !File.Exists(lnk)) return null;
+                shell = Activator.CreateInstance(type);
+                shortcut = type.InvokeMember("CreateShortcut", System.Reflection.BindingFlags.InvokeMethod, null, shell, new object[] { lnk });
+                string Get(string name) => shortcut.GetType().InvokeMember(name, System.Reflection.BindingFlags.GetProperty, null, shortcut, null) as string ?? "";
+                string target = Get("TargetPath");
+                if (target.Length == 0) return null;
+                try { target = Path.GetFullPath(Environment.ExpandEnvironmentVariables(target)); } catch (Exception) { }
+                return target.ToLowerInvariant() + "|" + Get("Arguments").Trim();
+            }
+            catch (Exception) { return null; }
+            finally
+            {
+                if (shortcut != null && System.Runtime.InteropServices.Marshal.IsComObject(shortcut)) System.Runtime.InteropServices.Marshal.ReleaseComObject(shortcut);
+                if (shell != null && System.Runtime.InteropServices.Marshal.IsComObject(shell)) System.Runtime.InteropServices.Marshal.ReleaseComObject(shell);
+            }
+        }
+
         /// <summary>Exécute une commande Windows PowerShell 5.1 (toujours présent) sans fenêtre.</summary>
         public static int PowerShell(string command, Action<string> onLine = null, TimeSpan? timeout = null)
         {

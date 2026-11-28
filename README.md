@@ -38,9 +38,12 @@
   the apps you pick from about 80.
 - **Clean-up**: CrapFixer's recommended tweaks, dark theme, bloatware removed.
 - **Edge** cleanly uninstalled, WebView2 kept.
-- **Taskbar** sorted: File Explorer, Firefox, Terminal, PowerShell, Settings, Control Panel.
-- **Office** installed and **Windows activated** (key provided or the BIOS OEM key).
-- **PC report** on the desktop, PC renaming, clean-up and restart.
+- **Taskbar** sorted the way you choose: by default File Explorer, Firefox, Command Prompt, PowerShell,
+  Settings, Control Panel.
+- **BatteryHub**: battery level of wireless mice, headsets and controllers on the taskbar.
+- **Office** installed from Microsoft's official servers, in the PC's language, and **Windows activated** (key
+  provided or the BIOS OEM key).
+- **PC report** on the desktop and a **result page** opened in the browser, PC renaming, clean-up and restart.
 
 A single portable app with nothing to install and a Windows 11 look: light or dark theme and accent
 colour taken from Windows, Mica effect. It speaks English, or French on a French Windows.
@@ -65,7 +68,15 @@ from the menu on the left:
 - **PC**: new PC name and steps to run.
 - **Applications**: apps installed by Ninite, each shown with its logo. The default selection is already
   checked; add or remove apps (browsers, messaging, media, utilities, developer tools...).
-- **Options**: CrapFixer tweaks (recommended or all), Windows key and edition, restart and clean-up at the end.
+- **Taskbar**: what is pinned and in which order (File Explorer, Firefox, Chrome, Notepad++, Command Prompt,
+  PowerShell, Terminal, Settings, Control Panel). Command Prompt sits right next to PowerShell by default.
+  Below the pins: alignment, search, Task view button and widgets (each can be left unchanged). **Add a shortcut...**
+  pins any other app from its Start menu shortcut.
+- **Options**: CrapFixer tweaks (recommended or all), Windows key and edition, Office version and language, result
+  page, restart and clean-up at the end.
+
+**Export** / **Import** (bottom left) save these settings to a file and load them on the next PC; the PC name and
+Windows key are never exported.
 
 If a Windows key is stored in the BIOS, it is pointed out. If a newer version of the app has been released,
 a banner suggests downloading the latest `RoboConfigurator.exe`.
@@ -95,10 +106,11 @@ shows its progress, and a detailed log is available in the app.
 | Step | What it does | Automatic? |
 |---|---|---|
 | **Ninite** | Installs the apps chosen in **Applications** (by default 7-Zip, Chrome, Firefox, Foxit Reader and Notepad++) | Yes, click **Close** at the end |
+| **BatteryHub** | Installs [BatteryHub](https://github.com/imacnop/Wireless-Device-Battery-Monitor) for the signed-in account (silent install, SHA-256 checked) and starts it with Windows: battery level of wireless mice, headsets, keyboards and controllers on the taskbar. Skipped if already installed (it updates itself) | Fully |
 | **CrapFixer** | Applies the recommended tweaks and dark theme, removes bloatware (Candy Crush, Skype, Bing News...) | Fully |
 | **Edge** | Uninstalls Edge with its official uninstaller (started through a renamed process to get past the Windows 11 24H2 block), WebView2 kept | Fully |
-| **Taskbar** | Pins, in this order: File Explorer, Firefox, Terminal, PowerShell, Settings, Control Panel (the Windows pins are removed). Applied right away to the current session (previous pins are backed up), and for every account at sign-in | Fully |
-| **Office** | Runs `OfficeSetup.exe` and waits for the installation to finish | Fully |
+| **Taskbar** | Pins what is chosen in **Taskbar**, in that order (by default File Explorer, Firefox, Command Prompt, PowerShell, Settings, Control Panel; the Windows pins are removed). Applied right away to the current session (previous pins are backed up), and for every account at sign-in | Fully |
+| **Office** | Downloads Microsoft's official Click-to-Run installer (the links listed by [massgrave.dev](https://massgrave.dev/office_c2r_links), Microsoft signature checked): Microsoft 365 Apps by default, or Office 2024 / 2021, in the language of Windows (or the one chosen), 64-bit on 64-bit Windows. Then waits for the installation to finish | Fully |
 | **Activation** | Optionally switches Windows Home to Pro first (restart, then run the app again). If Windows is not activated: installs the key provided, otherwise the OEM key stored in the BIOS (branded PCs) | Yes |
 
 For CrapFixer, the app reads its `Wintweak2.ini` and `Winappx.ini` files directly and applies the entries
@@ -111,6 +123,8 @@ enough to update the tweaks.
 - **PC report** `Report-<name>-<date>.txt`, copied to the desktop: name, model, serial number, BIOS, Secure
   Boot, TPM, Windows version and activation, processor, memory, disks and free space, graphics card,
   network adapters (MAC / IP) and the result of each step.
+- **Result page** `Result-<name>-<date>.html` on the desktop (on by default): what went well, what to check,
+  the full report and a word of thanks. It opens in the browser right away, or after the restart if the PC restarts.
 - **Clean-up** (on by default): the working folder `C:\RoboConfigurator` is deleted. It is kept if a step
   failed, so it can be resumed, unless **Clean up even if a step fails** is on (a copy of the log then stays on
   the desktop).
@@ -140,8 +154,9 @@ The app, its log and the PC report are in **English**, or in **French** when Win
 The options pre-fill the settings (from a command prompt or a shortcut):
 
 ```bat
-RoboConfigurator.exe -Skip Office,Activation   :: turn steps off (Ninite, CrapFixer, Edge, Taskbar, Office, Activation)
+RoboConfigurator.exe -Skip Office,Activation   :: turn steps off (Ninite, BatteryHub, CrapFixer, Edge, Taskbar, Office, Activation)
 RoboConfigurator.exe -Apps 7zip,chrome,vlc     :: apps installed by Ninite (ninite.com identifiers)
+RoboConfigurator.exe -Pins explorer,firefox,cmd,powershell   :: taskbar pins, left to right (explorer, firefox, chrome, notepadplusplus, cmd, powershell, terminal, settings, controlpanel)
 RoboConfigurator.exe -AllTweaks                :: select ALL CrapFixer tweaks, not just the recommended ones
 RoboConfigurator.exe -WindowsKey XXXXX-XXXXX-XXXXX-XXXXX-XXXXX   :: Windows key to install if not activated
 RoboConfigurator.exe -Lang fr                  :: force the language (en or fr)
@@ -160,6 +175,7 @@ they would do on this PC.
 ```powershell
 powershell -ExecutionPolicy Bypass -File build.ps1          # build only
 powershell -ExecutionPolicy Bypass -File build.ps1 -Test    # build, unit tests and smoke test
+powershell -ExecutionPolicy Bypass -File tests\sandbox.ps1   # real run of dist\RoboConfigurator.exe in Windows Sandbox
 ```
 
 The script produces `dist\RoboConfigurator.exe` and stops if it grows past 4 MB. It uses the installed .NET SDK, or installs a local copy in

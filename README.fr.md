@@ -38,9 +38,13 @@
   les applis choisies parmi environ 80.
 - **Nettoyage** : tweaks recommandés de CrapFixer, thème sombre, applis inutiles supprimées.
 - **Edge** désinstallé proprement, WebView2 conservé.
-- **Barre des tâches** rangée : Explorateur, Firefox, Terminal, PowerShell, Paramètres, Panneau de configuration.
-- **Office** installé et **Windows activé** (clé fournie ou clé OEM du BIOS).
-- **Rapport du poste** sur le Bureau, renommage du PC, nettoyage et redémarrage.
+- **Barre des tâches** rangée comme vous le voulez : par défaut Explorateur, Firefox, Invite de commandes,
+  PowerShell, Paramètres, Panneau de configuration.
+- **BatteryHub** : niveau de batterie des souris, casques et manettes sans fil dans la barre des tâches.
+- **Office** installé depuis les serveurs officiels de Microsoft, dans la langue du PC, et **Windows activé** (clé
+  fournie ou clé OEM du BIOS).
+- **Rapport du poste** sur le Bureau et **page de résultat** ouverte dans le navigateur, renommage du PC, nettoyage
+  et redémarrage.
 
 Une seule application portable, sans rien à installer, avec une interface au style de Windows 11 :
 thème clair ou sombre et couleur d'accent repris de Windows, effet Mica. Elle s'affiche en français sur un
@@ -67,7 +71,16 @@ régler depuis le menu de gauche :
 - **Applications** : applis installées par Ninite, chacune affichée avec son logo. La sélection par défaut est
   déjà cochée ; on peut en ajouter ou en retirer (navigateurs, messagerie, multimédia, utilitaires, outils de
   développement...).
-- **Options** : tweaks CrapFixer (recommandés ou tous), clé et édition de Windows, redémarrage et nettoyage à la fin.
+- **Barre des tâches** : ce qui est épinglé et dans quel ordre (Explorateur, Firefox, Chrome, Notepad++, Invite de
+  commandes, PowerShell, Terminal, Paramètres, Panneau de configuration). Par défaut, l'invite de commandes est juste à
+  côté de PowerShell.
+  Sous les épingles : alignement, recherche, bouton Affichage des tâches et widgets (chacun peut rester inchangé).
+  **Ajouter un raccourci...** épingle n'importe quelle autre appli depuis son raccourci du menu Démarrer.
+- **Options** : tweaks CrapFixer (recommandés ou tous), clé et édition de Windows, version et langue d'Office, page de
+  résultat, redémarrage et nettoyage à la fin.
+
+**Exporter** / **Importer** (en bas à gauche) enregistrent ces réglages dans un fichier et les rechargent sur le PC
+suivant ; le nom du PC et la clé Windows ne sont jamais exportés.
 
 Si une clé Windows est enregistrée dans le BIOS, elle est signalée. Si une version plus récente de l'application
 est sortie, un bandeau propose de télécharger le dernier `RoboConfigurator.exe`.
@@ -97,10 +110,11 @@ Une fois lancée, la configuration se déroule seule jusqu'à la fin : seul Nini
 | Étape | Ce qu'elle fait | Automatique ? |
 |---|---|---|
 | **Ninite** | Installe les applis choisies dans **Applications** (par défaut 7-Zip, Chrome, Firefox, Foxit Reader et Notepad++) | Oui, cliquer sur **Close** à la fin |
+| **BatteryHub** | Installe [BatteryHub](https://github.com/imacnop/Wireless-Device-Battery-Monitor) pour le compte connecté (installation silencieuse, SHA-256 vérifié) et le lance avec Windows : niveau de batterie des souris, casques, claviers et manettes sans fil dans la barre des tâches. Passée s'il est déjà installé (il se met à jour tout seul) | Entièrement |
 | **CrapFixer** | Applique les tweaks recommandés et le thème sombre, supprime les applis inutiles (Candy Crush, Skype, Bing News...) | Entièrement |
 | **Edge** | Désinstalle Edge avec son désinstalleur officiel (lancé par un processus renommé pour passer le blocage de Windows 11 24H2), WebView2 conservé | Entièrement |
-| **Barre des tâches** | Épingle, dans cet ordre : Explorateur, Firefox, Terminal, PowerShell, Paramètres, Panneau de configuration (les épingles de Windows sont retirées). Appliqué tout de suite à la session en cours (les anciennes épingles sont sauvegardées), et pour chaque compte à l'ouverture de session | Entièrement |
-| **Office** | Lance `OfficeSetup.exe` et attend la fin de l'installation | Entièrement |
+| **Barre des tâches** | Épingle ce qui est choisi dans **Barre des tâches**, dans cet ordre (par défaut Explorateur, Firefox, Invite de commandes, PowerShell, Paramètres, Panneau de configuration ; les épingles de Windows sont retirées). Appliqué tout de suite à la session en cours (les anciennes épingles sont sauvegardées), et pour chaque compte à l'ouverture de session | Entièrement |
+| **Office** | Télécharge l'installateur Click-to-Run officiel de Microsoft (liens recensés par [massgrave.dev](https://massgrave.dev/office_c2r_links), signature Microsoft vérifiée) : Microsoft 365 Apps par défaut, ou Office 2024 / 2021, dans la langue de Windows (ou celle choisie), en 64 bits sur un Windows 64 bits. Attend ensuite la fin de l'installation | Entièrement |
 | **Activation** | Peut d'abord passer Windows Famille en Pro (redémarrage, puis relancer l'application). Si Windows n'est pas activé : installe la clé fournie, sinon la clé OEM enregistrée dans le BIOS (PC de marque) | Oui |
 
 Pour CrapFixer, l'application lit directement ses fichiers `Wintweak2.ini` et `Winappx.ini` et applique les
@@ -113,6 +127,9 @@ mettre à jour les tweaks.
 - **Rapport du poste** `Rapport-<nom>-<date>.txt`, copié sur le Bureau : nom, modèle, n° de série, BIOS,
   Secure Boot, TPM, version et activation de Windows, processeur, mémoire, disques et espace libre, carte
   graphique, cartes réseau (MAC / IP) et résultat de chaque étape.
+- **Page de résultat** `Resultat-<nom>-<date>.html` sur le Bureau (activée par défaut) : ce qui s'est bien passé, ce
+  qui est à vérifier, le rapport complet et un mot de remerciement. Elle s'ouvre dans le navigateur tout de suite,
+  ou après le redémarrage si le PC redémarre.
 - **Nettoyage** (activé par défaut) : le dossier de travail `C:\RoboConfigurator` est supprimé. Il est conservé
   si une étape a échoué, pour pouvoir la reprendre, sauf si **Nettoyer même en cas d'erreur** est activé (une
   copie du journal reste alors sur le Bureau).
@@ -142,8 +159,9 @@ L'application, son journal et le rapport du poste sont en **français** quand Wi
 Les options pré-remplissent la configuration (depuis une invite de commandes ou un raccourci) :
 
 ```bat
-RoboConfigurator.exe -Skip Office,Activation   :: désactiver des étapes (Ninite, CrapFixer, Edge, Taskbar, Office, Activation)
+RoboConfigurator.exe -Skip Office,Activation   :: désactiver des étapes (Ninite, BatteryHub, CrapFixer, Edge, Taskbar, Office, Activation)
 RoboConfigurator.exe -Apps 7zip,chrome,vlc     :: applis installées par Ninite (identifiants de ninite.com)
+RoboConfigurator.exe -Pins explorer,firefox,cmd,powershell   :: épingles de la barre des tâches, de gauche à droite (explorer, firefox, chrome, notepadplusplus, cmd, powershell, terminal, settings, controlpanel)
 RoboConfigurator.exe -AllTweaks                :: sélectionner TOUS les tweaks CrapFixer, pas seulement les recommandés
 RoboConfigurator.exe -WindowsKey XXXXX-XXXXX-XXXXX-XXXXX-XXXXX   :: clé Windows à installer si non activé
 RoboConfigurator.exe -Lang en                  :: forcer la langue (en ou fr)
@@ -162,6 +180,7 @@ tâches affichent ce qu'elles feraient sur ce PC.
 ```powershell
 powershell -ExecutionPolicy Bypass -File build.ps1          # compilation seule
 powershell -ExecutionPolicy Bypass -File build.ps1 -Test    # compilation, tests unitaires et test de fumée
+powershell -ExecutionPolicy Bypass -File tests\sandbox.ps1   # vrai déroulement de dist\RoboConfigurator.exe dans Windows Sandbox
 ```
 
 Le script produit `dist\RoboConfigurator.exe` et s'arrête s'il dépasse 4 Mo. Il utilise le SDK .NET installé, ou en installe une copie

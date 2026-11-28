@@ -28,6 +28,8 @@ namespace RoboConfigurator.Core
         public string PendingName { get; set; }
         /// <summary>Copie du journal sur le Bureau quand le dossier de travail est nettoyé malgré une erreur.</summary>
         public string LogCopyPath { get; set; }
+        public string ResultPagePath { get; set; }
+        public bool ResultPageAtSignIn { get; set; }
     }
 
     /// <summary>L'étape a fait sa part mais ne pourra se terminer qu'après un redémarrage (puis un nouveau lancement).</summary>
@@ -148,6 +150,8 @@ namespace RoboConfigurator.Core
             {
                 var payload = Payloads.ForStep(step, _config);
                 if (payload == null || StopBefore(step)) continue;
+                // Déjà installé : l'étape vérifie seulement son démarrage avec Windows, inutile de télécharger l'installateur
+                if (step == StepNames.BatteryHub && BatteryHubExe() != null) continue;
                 _current = step;
                 Set(step, StepStatus.Downloading, Lang.T($"Preparing {payload.File}...", $"Préparation de {payload.File}..."));
                 try
@@ -215,6 +219,7 @@ namespace RoboConfigurator.Core
             if (!_result.HasUnfinished && !_result.AfterRestart.Any()) File.Delete(_configFile);
             CleanUp();
             _current = null;
+            ScheduleResultPage();
         }
 
         /// <summary>L'activation est faite : la clé Windows n'a plus rien à faire dans le fichier de reprise.</summary>
@@ -247,8 +252,8 @@ namespace RoboConfigurator.Core
                 var drive = new DriveInfo(Path.GetPathRoot(_workDir));
                 return Lang.T($"Free space on {drive.Name}: {drive.AvailableFreeSpace / (1L << 30)} GB", $"Espace libre sur {drive.Name} : {drive.AvailableFreeSpace / (1L << 30)} Go");
             }));
-            Log.Info(Lang.T($"Settings: steps {string.Join(", ", _config.Steps)}; all tweaks {B(_config.AllTweaks)}; edition {(_config.Edition == "" ? "keep" : _config.Edition)}; Windows key {(_config.WindowsKey.Length > 0 ? "provided" : "none")}; restart {B(_config.AutoRestart)}; clean-up {B(_config.CleanUp)} (even on error: {B(_config.CleanUpOnError)}); Ninite apps {string.Join(",", _config.NiniteApps)}",
-                            $"Configuration : étapes {string.Join(", ", _config.Steps)} ; tous les tweaks {B(_config.AllTweaks)} ; édition {(_config.Edition == "" ? "garder" : _config.Edition)} ; clé Windows {(_config.WindowsKey.Length > 0 ? "fournie" : "aucune")} ; redémarrage {B(_config.AutoRestart)} ; nettoyage {B(_config.CleanUp)} (même en cas d'erreur : {B(_config.CleanUpOnError)}) ; applis Ninite {string.Join(",", _config.NiniteApps)}"));
+            Log.Info(Lang.T($"Settings: steps {string.Join(", ", _config.Steps)}; all tweaks {B(_config.AllTweaks)}; edition {(_config.Edition == "" ? "keep" : _config.Edition)}; Windows key {(_config.WindowsKey.Length > 0 ? "provided" : "none")}; restart {B(_config.AutoRestart)}; clean-up {B(_config.CleanUp)} (even on error: {B(_config.CleanUpOnError)}); Ninite apps {string.Join(",", _config.NiniteApps)}; pins {string.Join(",", _config.TaskbarPins)}",
+                            $"Configuration : étapes {string.Join(", ", _config.Steps)} ; tous les tweaks {B(_config.AllTweaks)} ; édition {(_config.Edition == "" ? "garder" : _config.Edition)} ; clé Windows {(_config.WindowsKey.Length > 0 ? "fournie" : "aucune")} ; redémarrage {B(_config.AutoRestart)} ; nettoyage {B(_config.CleanUp)} (même en cas d'erreur : {B(_config.CleanUpOnError)}) ; applis Ninite {string.Join(",", _config.NiniteApps)} ; épingles {string.Join(",", _config.TaskbarPins)}"));
         }
 
         private void Fail(string step, Exception ex, TimeSpan? elapsed = null)
@@ -264,6 +269,7 @@ namespace RoboConfigurator.Core
             switch (step)
             {
                 case StepNames.Ninite: return Ninite();
+                case StepNames.BatteryHub: return BatteryHub();
                 case StepNames.CrapFixer: return CrapFixerStep();
                 case StepNames.Edge: return Edge();
                 case StepNames.Taskbar: return Taskbar();
@@ -283,6 +289,83 @@ namespace RoboConfigurator.Core
                 throw new StepNotDoneException(Lang.T($"Ninite closed with code {code} (0x{code:X8}): check that the apps are installed",
                                                       $"Ninite s'est fermé avec le code {code} (0x{code:X8}) : vérifier que les applis sont installées"));
             return null;
+        }
+
+        private const string RunKey = @"Software\Microsoft\Windows\CurrentVersion\Run";
+        /// <summary>Nom de la valeur « démarrer avec Windows » écrite par l'installateur et par le menu de BatteryHub.</summary>
+        private const string BatteryHubRunValue = "WirelessBattery";
+
+        private static string BatteryHubExe() => new[]
+        {
+            Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), @"Programs\BatteryHub\BatteryHub.exe"),
+            Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), @"BatteryHub\BatteryHub.exe"),
+        }.FirstOrDefault(File.Exists);
+
+        private string BatteryHub()
+        {
+            const string key = StepNames.BatteryHub;
+            string exe = BatteryHubExe();
+            if (exe != null)
+            {
+                // Il se met à jour tout seul : une version installée n'est pas remplacée par celle de cet exe
+                Log.Ok(Lang.T($"BatteryHub is already installed ({exe}, version {FileVersionInfo.GetVersionInfo(exe).ProductVersion})",
+                              $"BatteryHub est déjà installé ({exe}, version {FileVersionInfo.GetVersionInfo(exe).ProductVersion})"));
+                return EnsureBatteryHubAutostart(exe);
+            }
+
+            Detail(key, Lang.T($"Installing BatteryHub {Payloads.BatteryHubVersion}...", $"Installation de BatteryHub {Payloads.BatteryHubVersion}..."));
+            string setup = Path.Combine(_workDir, Payloads.BatteryHub.File);
+            string setupLog = Path.Combine(_workDir, Lang.T("batteryhub-setup.log", "batteryhub-installation.log"));
+            // Inno Setup : installation pour le compte de la session, sans fenêtre, avec la tâche « démarrer avec Windows »
+            string args = $"/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /SP- /CURRENTUSER /TASKS=autostart /LOG=\"{setupLog}\"";
+            int code = SystemInfo.Run(setup, args, timeout: TimeSpan.FromMinutes(10));
+            exe = BatteryHubExe();
+            if (code != 0 || exe == null)
+            {
+                if (File.Exists(setupLog))
+                {
+                    var lines = File.ReadAllLines(setupLog);
+                    foreach (string l in lines.Skip(Math.Max(0, lines.Length - 10))) Log.Info($"[BatteryHub-Setup] {l.Trim()}");
+                }
+                throw new Exception(Lang.T($"The BatteryHub installer returned code {code}{(exe == null ? " and BatteryHub.exe is missing" : "")} (see the log)",
+                                           $"L'installateur de BatteryHub a renvoyé le code {code}{(exe == null ? " et BatteryHub.exe est absent" : "")} (voir le journal)"));
+            }
+            Log.Ok(Lang.T($"BatteryHub installed: {exe}", $"BatteryHub installé : {exe}"));
+            string warning = EnsureBatteryHubAutostart(exe);
+
+            // Lancé par l'explorateur : l'appli tourne avec les droits normaux de la session, pas ceux de l'administrateur
+            try
+            {
+                if (!Process.GetProcessesByName("BatteryHub").Any()) Process.Start(SystemInfo.WindowsExe("explorer.exe"), $"\"{exe}\"");
+                Log.Info(Lang.T("BatteryHub started (on Windows 11, its icon may be in the ^ overflow of the taskbar)",
+                                "BatteryHub démarré (sur Windows 11, son icône peut être dans le ^ de la barre des tâches)"));
+            }
+            catch (Exception ex) { Log.Warn(Lang.T($"BatteryHub will start at the next sign-in ({ex.Message})", $"BatteryHub démarrera à la prochaine ouverture de session ({ex.Message})")); }
+            return warning;
+        }
+
+        private static string EnsureBatteryHubAutostart(string exe)
+        {
+            string wanted = $"\"{exe}\"";
+            try
+            {
+                using (var run = Registry.CurrentUser.CreateSubKey(RunKey))
+                {
+                    if (wanted.Equals(run.GetValue(BatteryHubRunValue) as string, StringComparison.OrdinalIgnoreCase))
+                    {
+                        Log.Ok(Lang.T("BatteryHub starts with Windows", "BatteryHub démarre avec Windows"));
+                        return null;
+                    }
+                    run.SetValue(BatteryHubRunValue, wanted, RegistryValueKind.String);
+                    Log.Ok(Lang.T($"BatteryHub set to start with Windows (HKCU\\{RunKey}\\{BatteryHubRunValue})", $"Démarrage de BatteryHub avec Windows activé (HKCU\\{RunKey}\\{BatteryHubRunValue})"));
+                    return null;
+                }
+            }
+            catch (Exception ex)
+            {
+                Log.Warn(Lang.T($"Could not set BatteryHub to start with Windows: {ex.Message}", $"Impossible d'activer le démarrage de BatteryHub avec Windows : {ex.Message}"));
+                return Lang.T("BatteryHub is installed but does not start with Windows: enable it in its menu", "BatteryHub est installé mais ne démarre pas avec Windows : l'activer dans son menu");
+            }
         }
 
         private string CrapFixerStep()
@@ -557,37 +640,16 @@ namespace RoboConfigurator.Core
 
         private string Taskbar()
         {
-            // Disposition de la barre des tâches (format LayoutModification de Microsoft), dans l'ordre d'affichage.
-            // « Replace » retire les épingles par défaut de Windows (Edge, Store...).
-            const string layout =
-@"<?xml version=""1.0"" encoding=""utf-8""?>
-<LayoutModificationTemplate
-    xmlns=""http://schemas.microsoft.com/Start/2014/LayoutModification""
-    xmlns:defaultlayout=""http://schemas.microsoft.com/Start/2014/FullDefaultLayout""
-    xmlns:start=""http://schemas.microsoft.com/Start/2014/StartLayout""
-    xmlns:taskbar=""http://schemas.microsoft.com/Start/2014/TaskbarLayout""
-    Version=""1"">
-  <CustomTaskbarLayoutCollection PinListPlacement=""Replace"">
-    <defaultlayout:TaskbarLayout>
-      <taskbar:TaskbarPinList>
-        <taskbar:DesktopApp DesktopApplicationID=""Microsoft.Windows.Explorer"" />
-        <taskbar:DesktopApp DesktopApplicationLinkPath=""%ALLUSERSPROFILE%\Microsoft\Windows\Start Menu\Programs\Firefox.lnk"" />
-        <taskbar:UWA AppUserModelID=""Microsoft.WindowsTerminal_8wekyb3d8bbwe!App"" />
-        <taskbar:DesktopApp DesktopApplicationLinkPath=""%APPDATA%\Microsoft\Windows\Start Menu\Programs\Windows PowerShell\Windows PowerShell.lnk"" />
-        <taskbar:UWA AppUserModelID=""windows.immersivecontrolpanel_cw5n1h2txyewy!microsoft.windows.immersivecontrolpanel"" />
-        <taskbar:DesktopApp DesktopApplicationLinkPath=""%APPDATA%\Microsoft\Windows\Start Menu\Programs\System Tools\Control Panel.lnk"" />
-      </taskbar:TaskbarPinList>
-    </defaultlayout:TaskbarLayout>
-  </CustomTaskbarLayoutCollection>
-</LayoutModificationTemplate>
-";
+            string[] ids = TaskbarPins.Normalize(_config.TaskbarPins);
+            if (ids.Length == 0) ids = TaskbarPins.Default;
+            Log.Info(Lang.T($"Pins wanted, in this order: {TaskbarPins.Names(ids)}", $"Épingles voulues, dans cet ordre : {TaskbarPins.Names(ids)}"));
             // Hors de C:\RoboConfigurator : le fichier doit survivre au nettoyage
             string dir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), "RoboConfigurator");
             string file = Path.Combine(dir, "BarreDesTaches.xml");
             Directory.CreateDirectory(dir);
-            File.WriteAllText(file, layout, new UTF8Encoding(false));
+            File.WriteAllText(file, TaskbarPins.Layout(ids), new UTF8Encoding(false));
             Log.Info(Lang.T($"Taskbar layout written to {file}", $"Disposition de la barre des tâches écrite dans {file}"));
-            LogTaskbarSources();
+            LogTaskbarSources(ids);
 
             // Stratégie « Disposition de l'écran de démarrage », côté machine et côté utilisateur : Windows la relit à
             // chaque ouverture de session et l'applique si le fichier est plus récent que la dernière fois
@@ -621,41 +683,90 @@ namespace RoboConfigurator.Core
             string pinned = TaskbarPinsFolder;
             Log.Info(Lang.T("Pins before: ", "Épingles avant : ") + PinnedList(pinned));
             ResetTaskbarPins(pinned, Path.Combine(dir, "Sauvegarde-barre-des-taches"));
+            ApplyTaskbarLook();
             RestartExplorer();
 
             Thread.Sleep(8000);
-            string after = PinnedList(pinned);
-            Log.Info(Lang.T("Pins after: ", "Épingles après : ") + after);
-            string firefox = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonStartMenu), @"Programs\Firefox.lnk");
-            if (!File.Exists(firefox))
-            {
-                Log.Warn(Lang.T("Firefox shortcut not found: Firefox will not be pinned", "Raccourci de Firefox introuvable : Firefox ne sera pas épinglé"));
-                return Lang.T("Firefox not found: it will not be pinned (Ninite step not done?)", "Firefox introuvable : il ne sera pas épinglé (étape Ninite non faite ?)");
-            }
-            // Terminal et Paramètres sont des applis du Store : elles n'ont pas de raccourci dans ce dossier
-            var missing = new[] { "Firefox", "PowerShell", "Control Panel" }.Where(n => after.IndexOf(n, StringComparison.OrdinalIgnoreCase) < 0).ToList();
+            Log.Info(Lang.T("Pins after: ", "Épingles après : ") + PinnedList(pinned));
+
+            var notInstalled = TaskbarPins.MissingShortcuts(ids);
+            foreach (var p in notInstalled)
+                Log.Warn(Lang.T($"{p.Name}: shortcut not found ({p.ExpandedLinkPath}), it will not be pinned", $"{p.Name} : raccourci introuvable ({p.ExpandedLinkPath}), il ne sera pas épinglé"));
+
+            // Les applis du Store (Terminal, Paramètres) n'ont pas de .lnk dans le dossier des épingles : pas vérifiables ici
+            var expected = ids.Select(TaskbarPins.Find).Where(p => !notInstalled.Contains(p)).ToList();
+            var missing = expected.Where(p => !p.IsStoreApp && !IsPinned(p, pinned)).ToList();
+            CheckConsoles(ids);
+            if (notInstalled.Any())
+                return Lang.T($"Not installed, so not pinned: {string.Join(", ", notInstalled.Select(p => p.Name))}", $"Non installé, donc pas épinglé : {string.Join(", ", notInstalled.Select(p => p.Name))}");
             if (missing.Any())
             {
-                Log.Warn(Lang.T($"Not pinned yet: {string.Join(", ", missing)}. Windows will apply the layout at the next sign-in (the final restart).",
-                                $"Pas encore épinglé : {string.Join(", ", missing)}. Windows appliquera la disposition à la prochaine ouverture de session (le redémarrage de fin)."));
+                Log.Warn(Lang.T($"Not pinned yet: {string.Join(", ", missing.Select(p => p.Name))}. Windows will apply the layout at the next sign-in (the final restart).",
+                                $"Pas encore épinglé : {string.Join(", ", missing.Select(p => p.Name))}. Windows appliquera la disposition à la prochaine ouverture de session (le redémarrage de fin)."));
                 return Lang.T("Layout saved: it will show after the restart", "Disposition enregistrée : elle s’affichera après le redémarrage");
             }
-            Log.Ok(Lang.T("File Explorer, Firefox, Terminal, PowerShell, Settings and Control Panel are pinned", "Explorateur, Firefox, Terminal, PowerShell, Paramètres et Panneau de configuration sont épinglés"));
+            Log.Ok(Lang.T($"Pinned: {string.Join(", ", expected.Select(p => p.Name))}", $"Épinglé : {string.Join(", ", expected.Select(p => p.Name))}"));
             return null;
         }
 
-        private static void LogTaskbarSources()
+        private void ApplyTaskbarLook()
         {
-            string Exists(string path) => File.Exists(path) ? Lang.T("found", "trouvé") : Lang.T("MISSING", "ABSENT");
-            string firefox = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonStartMenu), @"Programs\Firefox.lnk");
-            string powershell = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), @"Microsoft\Windows\Start Menu\Programs\Windows PowerShell\Windows PowerShell.lnk");
-            string terminal = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), @"Microsoft\WindowsApps\wt.exe");
+            foreach (var change in TaskbarLook.Changes(_config, SystemInfo.IsWin11))
+            {
+                try
+                {
+                    using (var key = (change.Machine ? Registry.LocalMachine : Registry.CurrentUser).CreateSubKey(change.Key))
+                    {
+                        if (change.Value.HasValue) key.SetValue(change.Name, change.Value.Value, RegistryValueKind.DWord);
+                        else key.DeleteValue(change.Name, false);
+                    }
+                    Log.Ok(change.ToString());
+                }
+                catch (Exception ex) { Log.Warn($"{change}{Lang.T(": ", " : ")}{ex.Message}"); }
+            }
+        }
+
+        /// <summary>
+        /// L'épingle voulue est-elle dans le dossier des épingles ? Comparée par la cible du raccourci, car son nom dépend de la langue :
+        /// l'invite de commandes épinglée s'appelle « Interpréteur de commandes Windows.lnk » sur un Windows français.
+        /// </summary>
+        private static bool IsPinned(TaskbarPin pin, string folder)
+        {
+            if (!Directory.Exists(folder)) return false;
+            var files = Directory.GetFiles(folder, "*.lnk");
+            if (pin.LinkPath == null)
+                return files.Any(f => pin.PinnedNames.Any(n => Path.GetFileNameWithoutExtension(f).Equals(n, StringComparison.OrdinalIgnoreCase)));
+            string wanted = SystemInfo.ShortcutTarget(pin.ExpandedLinkPath);
+            return wanted != null && files.Any(f => wanted.Equals(SystemInfo.ShortcutTarget(f), StringComparison.OrdinalIgnoreCase));
+        }
+
+        private static void CheckConsoles(string[] ids)
+        {
+            int cmd = Array.IndexOf(ids, "cmd"), ps = Array.IndexOf(ids, "powershell");
+            if (cmd < 0) return;
+            string target = SystemInfo.ShortcutTarget(TaskbarPins.Find("cmd").ExpandedLinkPath);
+            if (target == null || !target.StartsWith(SystemInfo.SystemExe("cmd.exe").ToLowerInvariant() + "|", StringComparison.Ordinal))
+                Log.Warn(Lang.T($"The Command Prompt shortcut does not start cmd.exe ({target ?? "unreadable"})", $"Le raccourci de l'invite de commandes ne lance pas cmd.exe ({target ?? "illisible"})"));
+            if (ps < 0) return;
+            if (Math.Abs(cmd - ps) == 1) Log.Ok(Lang.T("Command Prompt is pinned next to PowerShell", "L'invite de commandes est épinglée à côté de PowerShell"));
+            else Log.Info(Lang.T("Command Prompt and PowerShell are pinned, but not next to each other (order chosen in the settings)",
+                                 "L'invite de commandes et PowerShell sont épinglés, mais pas côte à côte (ordre choisi dans la configuration)"));
+        }
+
+        private static void LogTaskbarSources(IEnumerable<string> ids)
+        {
             string sep = Lang.T(": ", " : ");
-            Log.Info($"  Firefox{sep}{firefox} ({Exists(firefox)})");
-            Log.Info($"  PowerShell{sep}{powershell} ({Exists(powershell)})");
-            Log.Info($"  Terminal{sep}{terminal} ({Exists(terminal)})");
-            string controlPanel = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), @"Microsoft\Windows\Start Menu\Programs\System Tools\Control Panel.lnk");
-            Log.Info(Lang.T($"  Control Panel : {controlPanel} ({Exists(controlPanel)})", $"  Panneau de configuration : {controlPanel} ({Exists(controlPanel)})"));
+            var pins = TaskbarPins.Normalize(ids).Select(TaskbarPins.Find).ToList();
+            foreach (var p in pins)
+            {
+                if (p.LinkPath == null) { Log.Info($"  {p.Name}{sep}{(p.IsStoreApp ? p.AppUserModelId : p.DesktopAppId)}"); continue; }
+                string target = SystemInfo.ShortcutTarget(p.ExpandedLinkPath);
+                string found = File.Exists(p.ExpandedLinkPath) ? Lang.T("found", "trouvé") : Lang.T("MISSING", "ABSENT");
+                Log.Info($"  {p.Name}{sep}{p.ExpandedLinkPath} ({found}{(target == null ? "" : " -> " + target.Split('|')[0])})");
+            }
+            string terminal = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), @"Microsoft\WindowsApps\wt.exe");
+            if (pins.Any(p => p.Id == "terminal") && !File.Exists(terminal))
+                Log.Warn(Lang.T("Windows Terminal does not seem installed (wt.exe missing): its pin may stay empty", "Terminal Windows ne semble pas installé (wt.exe absent) : son épingle peut rester vide"));
         }
 
         private static string PinnedList(string folder)
@@ -719,7 +830,10 @@ namespace RoboConfigurator.Core
             Log.Info(OfficeInstalling);
             var start = DateTime.Now;
             var limit = TimeSpan.FromMinutes(60);
-            int code = SystemInfo.RunVisible(Path.Combine(_workDir, Payloads.Office.File), "", limit);
+            var setup = Payloads.OfficeFor(_config);
+            Log.Info(Lang.T($"Office: {OfficeChoice.FindProduct(_config.OfficeProduct)?.Name ?? _config.OfficeProduct}, installer {setup.File}",
+                            $"Office : {OfficeChoice.FindProduct(_config.OfficeProduct)?.Name ?? _config.OfficeProduct}, installateur {setup.File}"));
+            int code = SystemInfo.RunVisible(Path.Combine(_workDir, setup.File), "", limit);
             Log.Info(State());
             // Échec immédiat de l'installateur : inutile d'attendre une heure
             if (code != 0 && !Installed() && !Running().Any())
@@ -886,6 +1000,21 @@ namespace RoboConfigurator.Core
             }
         }
 
+        private void WriteResultPage(IList<StepOutcome> outcomes, IEnumerable<string> reportLines)
+        {
+            try
+            {
+                string pc = _result.PendingName ?? Environment.MachineName;
+                string file = Lang.T($"Result-{pc}-{DateTime.Now:yyyy-MM-dd}.html", $"Resultat-{pc}-{DateTime.Now:yyyy-MM-dd}.html");
+                string dir = _simulation ? _workDir : Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory);
+                string path = Path.Combine(dir, file);
+                File.WriteAllText(path, ResultPage.Build(pc, outcomes, reportLines, DateTime.Now), new UTF8Encoding(false));
+                _result.ResultPagePath = path;
+                Log.Ok(Lang.T($"Result page saved: {path}", $"Page de résultat enregistrée : {path}"));
+            }
+            catch (Exception ex) { Log.Warn(Lang.T($"Could not create the result page: {ex.Message}", $"Impossible de créer la page de résultat : {ex.Message}")); }
+        }
+
         private void WriteReport()
         {
             Log.Title(Lang.T("PC report", "Rapport du poste"));
@@ -893,8 +1022,8 @@ namespace RoboConfigurator.Core
             Set(ReportKey, StepStatus.Running, Lang.T("Collecting PC information...", "Collecte des informations du poste..."));
             try
             {
-                var status = ReportStatus();
-                var lines = Report.Build(_result.PendingName, _oemKey, status);
+                var outcomes = Outcomes();
+                var lines = Report.Build(_result.PendingName, _oemKey, ReportStatus(outcomes));
                 string file = Lang.T($"Report-{_result.PendingName ?? Environment.MachineName}-{DateTime.Now:yyyy-MM-dd}.txt", $"Rapport-{_result.PendingName ?? Environment.MachineName}-{DateTime.Now:yyyy-MM-dd}.txt");
                 string path = Path.Combine(_workDir, file);
                 File.WriteAllLines(path, lines, new UTF8Encoding(true));
@@ -904,6 +1033,7 @@ namespace RoboConfigurator.Core
                 _result.ReportPath = _simulation ? path : desktopCopy;
                 Log.Ok(Lang.T($"Report saved{(_simulation ? "" : " to the desktop and")} in {path}", $"Rapport enregistré{(_simulation ? "" : " sur le Bureau et")} dans {path}"));
                 Set(ReportKey, StepStatus.Done, _simulation ? path : Lang.T($"Copied to the desktop: {file}", $"Copié sur le Bureau : {file}"));
+                WriteResultPage(outcomes, lines);
             }
             catch (Exception ex)
             {
@@ -912,35 +1042,77 @@ namespace RoboConfigurator.Core
             }
         }
 
-        /// <summary>État de chaque étape pour le rapport : le même que dans l'application, avec son détail.</summary>
-        private List<string> ReportStatus()
+        private List<StepOutcome> Outcomes()
         {
-            var lines = new List<string>();
-            void Add(string key, string state)
-            {
-                string detail = _items[key].Detail;
-                lines.Add($"{_items[key].Title,-26}{Lang.T(": ", " : ")}{state}{(string.IsNullOrEmpty(detail) ? "" : " - " + detail)}");
-            }
+            var list = new List<StepOutcome>();
+            string done = Lang.T("Done", "Terminée");
+            void Add(string key, OutcomeKind kind, string state) =>
+                list.Add(new StepOutcome(_items[key].Title, kind, state, _items[key].Detail == done ? "" : _items[key].Detail));
             foreach (string s in StepNames.All)
             {
                 switch (_items[s].Status)
                 {
-                    case StepStatus.Skipped: Add(s, Lang.T("skipped", "ignorée")); break;
-                    case StepStatus.AlreadyDone: Add(s, Lang.T("OK (previous run)", "OK (lancement précédent)")); break;
-                    case StepStatus.Done: Add(s, "OK"); break;
-                    case StepStatus.Failed: Add(s, Lang.T("FAILED", "EN ÉCHEC")); break;
+                    case StepStatus.Skipped: Add(s, OutcomeKind.Skipped, Lang.T("skipped", "ignorée")); break;
+                    case StepStatus.AlreadyDone: Add(s, OutcomeKind.Ok, Lang.T("OK (previous run)", "OK (lancement précédent)")); break;
+                    case StepStatus.Done: Add(s, OutcomeKind.Ok, "OK"); break;
+                    case StepStatus.Failed: Add(s, OutcomeKind.Failed, Lang.T("FAILED", "EN ÉCHEC")); break;
                     case StepStatus.Warning:
-                        Add(s, _result.NotDone.Contains(s) ? Lang.T("NOT DONE (retried at the next launch)", "NON FAITE (réessayée au prochain lancement)")
-                             : _result.AfterRestart.Contains(s) ? Lang.T("TO FINISH after restarting", "À TERMINER après le redémarrage")
-                             : Lang.T("OK, TO CHECK", "OK, À VÉRIFIER"));
+                        Add(s, OutcomeKind.Warning,
+                            _result.NotDone.Contains(s) ? Lang.T("NOT DONE (retried at the next launch)", "NON FAITE (réessayée au prochain lancement)")
+                          : _result.AfterRestart.Contains(s) ? Lang.T("TO FINISH after restarting", "À TERMINER après le redémarrage")
+                          : Lang.T("OK, TO CHECK", "OK, À VÉRIFIER"));
                         break;
-                    default: Add(s, Lang.T("not done", "non faite")); break;
+                    default: Add(s, OutcomeKind.Skipped, Lang.T("not done", "non faite")); break;
                 }
             }
-            Add(RenameKey, _items[RenameKey].Status == StepStatus.Failed ? Lang.T("FAILED", "EN ÉCHEC") : _items[RenameKey].Status == StepStatus.Done ? "OK" : Lang.T("unchanged", "inchangé"));
+            var rename = _items[RenameKey].Status;
+            Add(RenameKey, rename == StepStatus.Failed ? OutcomeKind.Failed : rename == StepStatus.Done ? OutcomeKind.Ok : OutcomeKind.Skipped,
+                rename == StepStatus.Failed ? Lang.T("FAILED", "EN ÉCHEC") : rename == StepStatus.Done ? "OK" : Lang.T("unchanged", "inchangé"));
+            return list;
+        }
+
+        private List<string> ReportStatus(IEnumerable<StepOutcome> outcomes)
+        {
+            var lines = outcomes.Select(o => $"{o.Title,-26}{Lang.T(": ", " : ")}{o.State}{(o.Detail.Length == 0 ? "" : " - " + o.Detail)}").ToList();
             string keep = CleanUpSkipReason();
             lines.Add($"{_items[CleanUpKey].Title,-26}{Lang.T(": ", " : ")}{keep ?? Lang.T($"{_workDir} deleted after this report", $"{_workDir} supprimé après ce rapport")}");
             return lines;
+        }
+
+        private const string RunOnceKey = @"Software\Microsoft\Windows\CurrentVersion\RunOnce";
+        private const string ResultRunOnceValue = "RoboConfiguratorResult";
+
+        /// <summary>Le PC redémarre : la page s'ouvrira à la prochaine ouverture de session. Sinon l'interface l'ouvre tout de suite.</summary>
+        private void ScheduleResultPage()
+        {
+            string page = _result.ResultPagePath;
+            if (_simulation || !_config.OpenResultPage || !_config.AutoRestart || _stop || page == null || !File.Exists(page)) return;
+            try
+            {
+                using (var key = Registry.CurrentUser.CreateSubKey(RunOnceKey))
+                    key.SetValue(ResultRunOnceValue, $"\"{SystemInfo.WindowsExe("explorer.exe")}\" \"{page}\"", RegistryValueKind.String);
+                Log.Info(Lang.T("The result page will open after the restart", "La page de résultat s'ouvrira après le redémarrage"));
+                _result.ResultPageAtSignIn = true;
+            }
+            catch (Exception ex) { Log.Warn(Lang.T($"Could not schedule the result page: {ex.Message}", $"Impossible de programmer la page de résultat : {ex.Message}")); }
+        }
+
+        /// <summary>Par l'explorateur : le navigateur ne doit pas hériter des droits administrateur.</summary>
+        public static void OpenResultPage(string page)
+        {
+            try
+            {
+                Process.Start(SystemInfo.WindowsExe("explorer.exe"), $"\"{page}\"");
+                Log.Info(Lang.T($"Result page opened: {page}", $"Page de résultat ouverte : {page}"));
+            }
+            catch (Exception ex) { Log.Warn(Lang.T($"Could not open the result page: {ex.Message}", $"Impossible d'ouvrir la page de résultat : {ex.Message}")); }
+        }
+
+        public static void OpenResultPageNow(string page)
+        {
+            try { using (var key = Registry.CurrentUser.OpenSubKey(RunOnceKey, true)) key?.DeleteValue(ResultRunOnceValue, false); }
+            catch (Exception) { }
+            OpenResultPage(page);
         }
 
         /// <summary>Raison de garder le dossier de travail, ou null s'il doit être supprimé.</summary>
@@ -1025,7 +1197,18 @@ namespace RoboConfigurator.Core
             {
                 case StepNames.Ninite: actions = new[] { Lang.T("Click “Close” in Ninite when it shows “Done”.", "Cliquez sur « Close » dans Ninite quand il affiche « Done ».") }; break;
                 case StepNames.CrapFixer: actions = Enumerable.Range(1, 6).Select(i => Math.Min(i * 8, 47)).Select(n => Lang.T($"Tweak {n}/47", $"Réglage {n}/47")).ToArray(); break;
-                case StepNames.Office: actions = new[] { OfficeInstalling }; break;
+                case StepNames.Office:
+                    actions = new[] { Lang.T($"Would install {OfficeChoice.FindProduct(_config.OfficeProduct)?.Name} with {Payloads.OfficeFor(_config).File} (official Microsoft installer)",
+                                             $"Installerait {OfficeChoice.FindProduct(_config.OfficeProduct)?.Name} avec {Payloads.OfficeFor(_config).File} (installateur officiel de Microsoft)"), OfficeInstalling };
+                    break;
+                case StepNames.BatteryHub:
+                    string battery = BatteryHubExe();
+                    actions = new[]
+                    {
+                        battery != null ? Lang.T($"BatteryHub already installed ({battery}): would only check that it starts with Windows", $"BatteryHub déjà installé ({battery}) : vérifierait seulement le démarrage avec Windows")
+                                        : Lang.T($"Would install BatteryHub {Payloads.BatteryHubVersion} for this account and start it with Windows", $"Installerait BatteryHub {Payloads.BatteryHubVersion} pour ce compte et le démarrerait avec Windows"),
+                    };
+                    break;
                 case StepNames.Edge:
                     string setup = FindEdgeUninstaller(out _);
                     actions = setup == null
@@ -1037,9 +1220,11 @@ namespace RoboConfigurator.Core
                         };
                     break;
                 case StepNames.Taskbar:
-                    LogTaskbarSources();
+                    LogTaskbarSources(_config.TaskbarPins);
+                    CheckConsoles(TaskbarPins.Normalize(_config.TaskbarPins));
                     actions = new[]
                     {
+                        Lang.T("Would pin, in this order: ", "Épinglerait, dans cet ordre : ") + TaskbarPins.Names(_config.TaskbarPins),
                         Lang.T("Current pins: ", "Épingles actuelles : ") + PinnedList(TaskbarPinsFolder),
                         Lang.T("Would write the layout, save then clear the current pins, and restart File Explorer", "Écrirait la disposition, sauvegarderait puis effacerait les épingles actuelles, et relancerait l'explorateur"),
                     };

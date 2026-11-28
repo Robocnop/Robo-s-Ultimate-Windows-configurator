@@ -138,6 +138,12 @@
                     </ListBoxItem>
                     <ListBoxItem>
                         <StackPanel Orientation="Horizontal">
+                            <ui:SymbolIcon FontSize="18" Symbol="Pin24" />
+                            <TextBlock Margin="12,0,0,0" VerticalAlignment="Center" Text="{local:T 'Taskbar', 'Barre des tâches'}" />
+                        </StackPanel>
+                    </ListBoxItem>
+                    <ListBoxItem>
+                        <StackPanel Orientation="Horizontal">
                             <ui:SymbolIcon FontSize="18" Symbol="Options24" />
                             <TextBlock Margin="12,0,0,0" VerticalAlignment="Center" Text="Options" />
                         </StackPanel>
@@ -343,6 +349,109 @@
                             </ItemsControl>
                         </StackPanel>
 
+                        <StackPanel x:Name="PinsPage" Visibility="Collapsed">
+                            <TextBlock
+                                x:Name="PinsCountText"
+                                Margin="0,16,0,0"
+                                Style="{StaticResource Secondary}" />
+                            <Grid Margin="0,10,0,8">
+                                <StackPanel HorizontalAlignment="Right" Orientation="Horizontal">
+                                    <ui:Button
+                                        Margin="0,0,8,0"
+                                        Click="OnPinAddClick"
+                                        Content="{local:T 'Add a shortcut...', 'Ajouter un raccourci...'}"
+                                        Icon="{ui:SymbolIcon Add24}"
+                                        ToolTip="{local:T 'Pin any app: pick its shortcut (.lnk) in the Start menu folder', 'Épingler n’importe quelle appli : choisir son raccourci (.lnk) dans le dossier du menu Démarrer'}" />
+                                    <ui:Button
+                                        Click="OnPinsDefaultClick"
+                                        Content="{local:T 'Default selection', 'Sélection par défaut'}"
+                                        Icon="{ui:SymbolIcon ArrowReset24}" />
+                                </StackPanel>
+                            </Grid>
+                            <ItemsControl x:Name="PinsList">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate DataType="{x:Type local:PinItem}">
+                                        <Border Margin="0,0,0,4" Padding="12,6" Style="{StaticResource Card}">
+                                            <Grid>
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="*" />
+                                                    <ColumnDefinition Width="Auto" />
+                                                </Grid.ColumnDefinitions>
+                                                <CheckBox VerticalAlignment="Center" IsChecked="{Binding IsSelected}">
+                                                    <StackPanel>
+                                                        <TextBlock Style="{StaticResource CardTitle}" Text="{Binding Name}" />
+                                                        <TextBlock Style="{StaticResource Secondary}" Text="{Binding Hint}" />
+                                                    </StackPanel>
+                                                </CheckBox>
+                                                <StackPanel Grid.Column="1" VerticalAlignment="Center" Orientation="Horizontal">
+                                                    <ui:Button
+                                                        Margin="0,0,4,0"
+                                                        Click="OnPinUpClick"
+                                                        Icon="{ui:SymbolIcon ArrowUp24}"
+                                                        Tag="{Binding}"
+                                                        ToolTip="{local:T 'Move left on the taskbar', 'Plus à gauche dans la barre des tâches'}" />
+                                                    <ui:Button
+                                                        Click="OnPinDownClick"
+                                                        Icon="{ui:SymbolIcon ArrowDown24}"
+                                                        Tag="{Binding}"
+                                                        ToolTip="{local:T 'Move right on the taskbar', 'Plus à droite dans la barre des tâches'}" />
+                                                </StackPanel>
+                                            </Grid>
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+
+                            <TextBlock Style="{StaticResource SectionHeader}" Text="{local:T 'Appearance', 'Apparence'}" />
+                            <ui:CardControl Margin="0,0,0,4" Icon="{ui:SymbolIcon AlignLeft24}">
+                                <ui:CardControl.Header>
+                                    <StackPanel>
+                                        <TextBlock Style="{StaticResource CardTitle}" Text="{local:T 'Alignment', 'Alignement'}" />
+                                        <TextBlock Style="{StaticResource Secondary}" Text="{local:T 'Windows 11 only.', 'Windows 11 uniquement.'}" />
+                                    </StackPanel>
+                                </ui:CardControl.Header>
+                                <ComboBox x:Name="AlignmentBox" Width="240" SelectedIndex="0">
+                                    <ComboBoxItem Content="{local:T 'Do not change', 'Ne pas changer'}" />
+                                    <ComboBoxItem Content="{local:T 'Left', 'À gauche'}" />
+                                    <ComboBoxItem Content="{local:T 'Centred', 'Au centre'}" />
+                                </ComboBox>
+                            </ui:CardControl>
+                            <ui:CardControl Margin="0,0,0,4" Icon="{ui:SymbolIcon Search24}">
+                                <ui:CardControl.Header>
+                                    <TextBlock Style="{StaticResource CardTitle}" Text="{local:T 'Search', 'Recherche'}" />
+                                </ui:CardControl.Header>
+                                <ComboBox x:Name="SearchBox" Width="240" SelectedIndex="0">
+                                    <ComboBoxItem Content="{local:T 'Do not change', 'Ne pas changer'}" />
+                                    <ComboBoxItem Content="{local:T 'Hidden', 'Masquée'}" />
+                                    <ComboBoxItem Content="{local:T 'Icon only', 'Icône seule'}" />
+                                    <ComboBoxItem Content="{local:T 'Search box', 'Zone de recherche'}" />
+                                </ComboBox>
+                            </ui:CardControl>
+                            <ui:CardControl Margin="0,0,0,4" Icon="{ui:SymbolIcon WindowMultiple16}">
+                                <ui:CardControl.Header>
+                                    <TextBlock Style="{StaticResource CardTitle}" Text="{local:T 'Task view button', 'Bouton Affichage des tâches'}" />
+                                </ui:CardControl.Header>
+                                <ComboBox x:Name="TaskViewBox" Width="240" SelectedIndex="0">
+                                    <ComboBoxItem Content="{local:T 'Do not change', 'Ne pas changer'}" />
+                                    <ComboBoxItem Content="{local:T 'Show', 'Afficher'}" />
+                                    <ComboBoxItem Content="{local:T 'Hide', 'Masquer'}" />
+                                </ComboBox>
+                            </ui:CardControl>
+                            <ui:CardControl Icon="{ui:SymbolIcon Board24}">
+                                <ui:CardControl.Header>
+                                    <StackPanel>
+                                        <TextBlock Style="{StaticResource CardTitle}" Text="{local:T 'Widgets (news and weather)', 'Widgets (actualités et météo)'}" />
+                                        <TextBlock Style="{StaticResource Secondary}" Text="{local:T 'Hidden for every account of the PC.', 'Masqués pour tous les comptes du PC.'}" />
+                                    </StackPanel>
+                                </ui:CardControl.Header>
+                                <ComboBox x:Name="WidgetsBox" Width="240" SelectedIndex="0">
+                                    <ComboBoxItem Content="{local:T 'Do not change', 'Ne pas changer'}" />
+                                    <ComboBoxItem Content="{local:T 'Show', 'Afficher'}" />
+                                    <ComboBoxItem Content="{local:T 'Hide', 'Masquer'}" />
+                                </ComboBox>
+                            </ui:CardControl>
+                        </StackPanel>
+
                         <StackPanel x:Name="OptionsPage" Margin="0,20,0,0" Visibility="Collapsed">
                             <ui:CardControl Margin="0,0,0,4" Icon="{ui:SymbolIcon Options24}">
                                 <ui:CardControl.Header>
@@ -383,6 +492,37 @@
                                     <ComboBoxItem Content="Windows Pro" />
                                     <ComboBoxItem Content="{local:T 'Windows Home', 'Windows Famille'}" />
                                 </ComboBox>
+                            </ui:CardControl>
+                            <ui:CardControl Margin="0,0,0,4" Icon="{ui:SymbolIcon Document24}">
+                                <ui:CardControl.Header>
+                                    <StackPanel>
+                                        <TextBlock Style="{StaticResource CardTitle}" Text="Microsoft Office" />
+                                        <TextBlock x:Name="OfficeHint" Style="{StaticResource Secondary}" />
+                                    </StackPanel>
+                                </ui:CardControl.Header>
+                                <ComboBox x:Name="OfficeProductBox" Width="280" DisplayMemberPath="Name" SelectionChanged="OnOfficeChanged" />
+                            </ui:CardControl>
+                            <ui:CardControl Margin="0,0,0,4" Icon="{ui:SymbolIcon LocalLanguage24}">
+                                <ui:CardControl.Header>
+                                    <StackPanel>
+                                        <TextBlock Style="{StaticResource CardTitle}" Text="{local:T 'Office language', 'Langue d’Office'}" />
+                                        <TextBlock Style="{StaticResource Secondary}" Text="{local:T 'By default the language of Windows; the 64-bit version is installed on 64-bit Windows.', 'Par défaut la langue de Windows ; la version 64 bits est installée sur un Windows 64 bits.'}" />
+                                    </StackPanel>
+                                </ui:CardControl.Header>
+                                <ComboBox x:Name="OfficeLanguageBox" Width="280" SelectionChanged="OnOfficeChanged" />
+                            </ui:CardControl>
+                            <ui:CardControl Margin="0,0,0,4" Icon="{ui:SymbolIcon Globe24}">
+                                <ui:CardControl.Header>
+                                    <StackPanel>
+                                        <TextBlock Style="{StaticResource CardTitle}" Text="{local:T 'Result page', 'Page de résultat'}" />
+                                        <TextBlock Style="{StaticResource Secondary}" Text="{local:T 'Opens a summary page in the browser when everything is done (after the restart if the PC restarts). It is also saved on the desktop.', 'Ouvre une page de résumé dans le navigateur quand tout est fini (après le redémarrage si le PC redémarre). Elle est aussi enregistrée sur le Bureau.'}" />
+                                    </StackPanel>
+                                </ui:CardControl.Header>
+                                <ui:ToggleSwitch
+                                    x:Name="ResultPageSwitch"
+                                    IsChecked="True"
+                                    OffContent="{local:T 'Off', 'Désactivé'}"
+                                    OnContent="{local:T 'On', 'Activé'}" />
                             </ui:CardControl>
                             <ui:CardControl Icon="{ui:SymbolIcon ArrowClockwise24}">
                                 <ui:CardControl.Header>
@@ -430,13 +570,26 @@
 
             <Border Grid.Row="1" Style="{StaticResource Footer}">
                 <Grid>
-                    <ui:Button
-                        x:Name="ResetButton"
-                        HorizontalAlignment="Left"
-                        Click="OnResetClick"
-                        Content="{local:T 'Start over', 'Tout recommencer'}"
-                        Icon="{ui:SymbolIcon ArrowReset24}"
-                        ToolTip="{local:T 'Forgets completed steps and the saved settings', 'Oublie les étapes déjà faites et la configuration enregistrée'}" />
+                    <StackPanel HorizontalAlignment="Left" Orientation="Horizontal">
+                        <ui:Button
+                            x:Name="ResetButton"
+                            Margin="0,0,8,0"
+                            Click="OnResetClick"
+                            Content="{local:T 'Start over', 'Tout recommencer'}"
+                            Icon="{ui:SymbolIcon ArrowReset24}"
+                            ToolTip="{local:T 'Forgets completed steps and the saved settings', 'Oublie les étapes déjà faites et la configuration enregistrée'}" />
+                        <ui:Button
+                            Margin="0,0,8,0"
+                            Click="OnExportClick"
+                            Content="{local:T 'Export', 'Exporter'}"
+                            Icon="{ui:SymbolIcon Save24}"
+                            ToolTip="{local:T 'Save these settings to a file, to reuse them on other PCs (the Windows key is not saved)', 'Enregistrer ces réglages dans un fichier, pour les réutiliser sur d’autres PC (la clé Windows n’est pas enregistrée)'}" />
+                        <ui:Button
+                            Click="OnImportClick"
+                            Content="{local:T 'Import', 'Importer'}"
+                            Icon="{ui:SymbolIcon FolderOpen24}"
+                            ToolTip="{local:T 'Load settings saved from another PC', 'Charger des réglages enregistrés sur un autre PC'}" />
+                    </StackPanel>
                     <StackPanel HorizontalAlignment="Right" Orientation="Horizontal">
                         <TextBlock
                             x:Name="SimulationBadge"

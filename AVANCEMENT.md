@@ -1,6 +1,6 @@
 # État d'avancement
 
-Dernière mise à jour : 05/11/2026. Dernière version publiée : [v2.7.0](https://github.com/Robocnop/Robo-s-Ultimate-Windows-configurator/releases/tag/v2.7.0) ; dernière version du script PowerShell : [v1.3.0](https://github.com/Robocnop/Robo-s-Ultimate-Windows-configurator/releases/tag/v1.3.0).
+Dernière mise à jour : 28/11/2026. Dernière version publiée : [v2.7.0](https://github.com/Robocnop/Robo-s-Ultimate-Windows-configurator/releases/tag/v2.7.0) ; dernière version du script PowerShell : [v1.3.0](https://github.com/Robocnop/Robo-s-Ultimate-Windows-configurator/releases/tag/v1.3.0).
 
 ## État des étapes
 
@@ -10,14 +10,16 @@ Dernière mise à jour : 05/11/2026. Dernière version publiée : [v2.7.0](https
 | Ninite | ✅ Fonctionne | Oui (v1.0.0) | Cliquer sur **Close** à la fin |
 | CrapFixer | ✅ Fonctionne | Oui (v1.0.0) | 47 tweaks recommandés (46 sur Win10) + thème sombre, 13 applis supprimées |
 | Edge | ❌ Bloqué en v2.4.0 | Oui (PC réel, v2.4.0) | Code 532 sur Edge 155, même depuis les Paramètres. Contournement dans la v2.5.0, à valider |
-| Barre des tâches | ⚠️ À valider | Non | Stratégie « Disposition de l'écran de démarrage » (`C:\ProgramData\RoboConfigurator\BarreDesTaches.xml`) : Explorateur, Firefox, Terminal, PowerShell, Paramètres, Panneau de configuration. Testé sur PC réel en v2.4.0 (sans Paramètres ni Panneau de configuration) : OK, mais Terminal absent des épingles relevées |
-| Office | ⚠️ À valider | Interrompu | La VM a planté pendant l'installation (voir plus bas) |
+| BatteryHub | ⚠️ À valider | Non | v2.8.0 : installateur v1.5.1 (SHA-256 vérifié) en silencieux pour le compte de la session, démarrage avec Windows. Passée s'il est déjà installé |
+| Barre des tâches | ⚠️ À valider | Non | Stratégie « Disposition de l'écran de démarrage » (`C:\ProgramData\RoboConfigurator\BarreDesTaches.xml`). Épingles au choix depuis la v2.8.0 (par défaut Explorateur, Firefox, Invite de commandes, PowerShell, Paramètres, Panneau de configuration), plus alignement, recherche, Affichage des tâches et widgets. Testé sur PC réel en v2.4.0 (sans Paramètres ni Panneau de configuration) : OK, mais Terminal absent des épingles relevées |
+| Office | ⚠️ À valider | Interrompu | v2.8.0 : installateur officiel de Microsoft (c2rsetup.officeapps.live.com) dans la langue du PC, signature vérifiée sur x64 et x86. La VM avait planté pendant l'installation (voir plus bas) |
 | Activation | ⚠️ À valider | Non atteint | Clé fournie, sinon clé OEM du BIOS. Lecture de la clé OEM testée (absente sur un PC monté) |
 | Assistant de configuration | ⚠️ À valider | Non | Tout est demandé au début, puis le script tourne seul. Menu testé avec des réponses simulées |
 | Renommage du PC | ⚠️ À valider | Non | Choisi dans l'assistant, appliqué au redémarrage |
 | Nettoyage | ⚠️ À valider | Non | Activé par défaut : supprime `C:\RoboConfigurator` avant le redémarrage, sauf si une étape a échoué |
 | Redémarrage automatique | ⚠️ À valider | Non | 60 secondes après la fin, annulable avec `shutdown /a` |
 | Rapport du poste | ⚠️ À valider | Non | Testé seul sur un PC réel sans droits admin : OK. Secure Boot et TPM restent à vérifier en admin |
+| Page de résultat | ⚠️ À valider | Non | v2.8.0 : HTML sur le Bureau, ouvert tout de suite ou après le redémarrage (RunOnce). Ouverture testée en simulation |
 
 ## Historique
 
@@ -90,8 +92,19 @@ Vérifié ici, sur le PC de développement : compilation, 121 tests, test de fum
 9. **Paquets provisionnés** : `Get-AppxProvisionedPackage` nécessite les droits administrateur (non testable ici) ; vérifier qu'un nouveau compte ne récupère plus les applis supprimées.
 10. **Compte différent** : lancer l'application avec les identifiants d'un autre administrateur et vérifier l'avertissement.
 11. **Petit écran** : 1366 × 768 et 1024 × 768 (pilote graphique de base), bouton Démarrer visible.
-12. **Barre des tâches** : effet réel de `LockedStartLayout = 1` (l'utilisateur peut-il encore épingler ?). Les noms des épingles relevées sont en partie traduits (« Interpréteur de commandes Windows ») : la vérification « Firefox, PowerShell, Control Panel » peut donner un faux « à vérifier » sur un Windows français.
+12. **Barre des tâches** : effet réel de `LockedStartLayout = 1` (l'utilisateur peut-il encore épingler ?). Les noms des épingles relevées sont en partie traduits (« Interpréteur de commandes Windows ») : corrigé en v2.8.0, les épingles sont reconnues par la cible de leur raccourci.
 13. Tout ce qui figure déjà dans « État des étapes » ci-dessus (Edge sur 24H2, Office, Activation, renommage, redémarrage).
+
+## v2.8.0 : BatteryHub, barre des tâches personnalisable, Office officiel, page de résultat
+
+- **BatteryHub** : nouvelle étape (après Ninite) qui installe [Wireless-Device-Battery-Monitor](https://github.com/imacnop/Wireless-Device-Battery-Monitor) v1.5.1 pour le compte de la session, en silencieux, avec le démarrage avec Windows. L'installateur n'est pas signé : son SHA-256 est figé dans l'exe (celui du `SHA256SUMS.txt` signé de la version). BatteryHub se met ensuite à jour tout seul.
+- **Barre des tâches** : nouvelle page pour choisir les épingles et leur ordre (flèches), ajouter n'importe quel raccourci du menu Démarrer, et régler l'alignement, la recherche, le bouton Affichage des tâches et les widgets (« ne pas changer » par défaut). Par défaut, l'**invite de commandes** remplace Terminal, juste à côté de PowerShell ; le raccourci est vérifié (`cmd.exe`). Les épingles sont reconnues par la cible de leur raccourci, plus par leur nom (traduit selon la langue). Option `-Pins`.
+- **Office** : plus de Nextcloud. Installateur Click-to-Run officiel de Microsoft (liens recensés par massgrave.dev), signature Microsoft vérifiée, dans la langue de Windows (fr-BE → fr-fr, repli en-us) et en 64 bits sur un Windows 64 bits (x64 aussi sur ARM64, Microsoft ne publiant pas de lien arm64). Choix du produit (Microsoft 365 Apps par défaut, Office 2024 / 2021) et de la langue dans les Options.
+- **Page de résultat** (activée par défaut) : page HTML locale sur le Bureau, avec le bilan, l'état de chaque étape, le rapport complet et un remerciement. Ouverte tout de suite, ou à l'ouverture de session qui suit le redémarrage.
+- **Exporter / Importer** les réglages (sans nom de PC ni clé Windows) pour configurer plusieurs PC à l'identique.
+- **Tests** : 146 tests unitaires. `tests\sandbox.ps1` lance le vrai exe dans Windows Sandbox.
+
+Vérifié ici : compilation, 146 tests, passage complet en `-Simulation` piloté par UI Automation (pages Barre des tâches et Options, déroulement, page de résultat générée et ouverte), lien et SHA-256 de BatteryHub, liens et signatures d'Office (fr-fr x64, de-de x86). **Pas encore testé en vrai** (Windows Sandbox désactivé sur le PC de développement) : installation de BatteryHub, épingles et réglages de la barre des tâches, installation d'Office depuis Microsoft, ouverture de la page après redémarrage.
 
 ## Problèmes connus
 

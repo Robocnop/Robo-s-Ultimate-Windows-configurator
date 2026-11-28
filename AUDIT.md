@@ -1,3 +1,58 @@
+# Audit du code (v2.8.0)
+
+Relecture du 28/11/2026 : tout `src\` et la CI, en partant du suivi de l'audit v2.6.2 (plus bas). Priorités : P1 à traiter avant
+une diffusion large, P2 à prévoir, P3 confort.
+
+## Corrigé dans la v2.8.0
+
+| Point | Constat | Correction |
+|---|---|---|
+| A1 (P1) | La vérification de la barre des tâches cherchait « Firefox, PowerShell, Control Panel » dans les **noms** des épingles. Sur un Windows français l'épingle s'appelle « Interpréteur de commandes Windows.lnk », « Panneau de configuration »... : l'étape finissait « à vérifier » alors qu'elle avait marché (déjà noté au point 12 d'AVANCEMENT). | Épingles comparées par la **cible** de leur raccourci (chemin + arguments, pour ne pas confondre Firefox avec une appli web lancée par Firefox). |
+| A2 (P2) | Terminal était épinglé par son AUMID : jamais vérifiable, absent de Windows 10 et de certaines images, et c'est lui qui se trouvait à côté de PowerShell. | Par défaut, l'**invite de commandes** (`System Tools\Command Prompt.lnk`, cible `cmd.exe` vérifiée) juste avant PowerShell ; Terminal reste proposé, avec un avertissement si `wt.exe` manque. |
+| A3 (P1) | Office venait du Nextcloud personnel : une seule langue, dépendance à un serveur privé, fichier figé. | Installateur officiel de Microsoft (`c2rsetup.officeapps.live.com`), signature « Microsoft Corporation » vérifiée, langue et architecture du PC. |
+| A4 (P2) | Disposition de la barre des tâches écrite en dur dans `Engine.cs`. | Catalogue `TaskbarPins` + XML généré et échappé ; testé (XML valide, ordre, cmd à côté de PowerShell). |
+| A5 (P3) | `WebUtility.HtmlEncode` de .NET Framework transforme les accents en entités : trouvé par les tests de la page de résultat. | Échappement limité à `& < > " '`. |
+| A6 (P2) | Le désérialiseur JSON n'exécute pas les initialiseurs : un booléen « vrai par défaut » ajouté à `RunConfig` vaudrait `false` en reprenant une configuration plus ancienne. | `OpenResultPage` stocké en `bool?` (absent = vrai) ; testé avec une configuration v2.7. |
+
+## Reste à traiter
+
+### B1 — CrapFixer et le script d'activation ne sont pas vérifiés (P1, sécurité)
+
+`CrapFixer.zip` et `MAS_AIO.cmd` viennent du Nextcloud sans empreinte ni signature (seul le format est contrôlé). Le contenu du zip
+pilote des écritures de registre en administrateur (y compris des suppressions de clés HKLM) et le script est exécuté en
+administrateur. Quiconque prend la main sur le partage Nextcloud exécute donc du code administrateur sur chaque PC configuré.
+
+À faire : soit une liste d'empreintes signée (comme BatteryHub : `SHA256SUMS.txt` signé, clé publique dans l'exe) pour garder les
+mises à jour côté serveur, soit des SHA-256 figés dans l'exe ; pour MAS, télécharger la version officielle de GitHub à un commit fixé.
+
+### B2 — `LockedStartLayout = 1` toujours pas validé (P2)
+
+Reporté de l'audit v2.6.2 (U6) : l'utilisateur peut-il encore épingler ou désépingler après la stratégie ? À tester dans Windows Sandbox.
+
+### B3 — Activation d'Office 2024 / 2021 (P2, à valider)
+
+Microsoft 365 Apps reste le choix par défaut. Les variantes 2024 / 2021 Retail s'installent (liens et signatures vérifiés) mais
+leur activation par MAS (Ohook) n'a pas été essayée.
+
+### B4 — BatteryHub et compte différent (P3)
+
+L'installation est faite « pour l'utilisateur courant » du processus administrateur. Si l'application tourne avec un autre compte
+que celui de la session, BatteryHub est installé pour ce compte-là. L'avertissement « Compte différent » existant couvre le cas.
+
+### B5 — Pas de test réel automatisé (P2)
+
+Tout est testé en simulation et par 146 tests unitaires, mais aucune étape ne tourne en vrai avant une release. `tests\sandbox.ps1`
+lance l'exe dans Windows Sandbox : à activer sur le PC de développement et à passer avant chaque release.
+
+### B6 — Petits points (P3)
+
+- Actions GitHub épinglées par étiquette (`@v4`) et non par SHA (reporté de M4).
+- Signatures vérifiées sans contrôle de révocation (`WTD_REVOKE_NONE`) : choix volontaire pour fonctionner hors ligne.
+- `Engine.cs` dépasse 1 100 lignes : découper par étape rendrait les ajouts (comme BatteryHub) plus simples.
+- 12 anciens commits portent une ligne `Co-Authored-By` : les retirer demanderait de réécrire l'historique publié (`push --force`).
+
+---
+
 # Audit du code (v2.6.2)
 
 Date : 05/11/2026. Périmètre : `src/RoboConfigurator/Core/*`, `MainWindow.xaml(.cs)`, `App.xaml.cs`, `StepItem.cs`, `build.ps1`, `.github/workflows/build.yml`.

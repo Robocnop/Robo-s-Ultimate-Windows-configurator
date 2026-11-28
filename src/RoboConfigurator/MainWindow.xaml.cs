@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Diagnostics;
 using System.IO;
@@ -25,6 +26,7 @@ namespace RoboConfigurator
         private readonly List<StepItem> _runItems;
         private readonly Dictionary<string, StepItem> _items;
         private readonly List<AppItem> _apps;
+        private readonly ObservableCollection<PinItem> _pins = new ObservableCollection<PinItem>();
         private UpdateInfo _update;
 
         /// <summary>log.txt ou journal.txt selon la langue ; une reprise dans l'autre langue continue le journal existant.</summary>
@@ -70,9 +72,10 @@ namespace RoboConfigurator
             _steps = new List<StepItem>
             {
                 new StepItem(StepNames.Ninite, "Ninite", Lang.T("Installs 7-Zip, Chrome, Firefox, Foxit Reader and Notepad++. Click “Close” at the end.", "Installe 7-Zip, Chrome, Firefox, Foxit Reader et Notepad++. Cliquer sur « Close » à la fin."), SymbolRegular.AppsAddIn24),
+                new StepItem(StepNames.BatteryHub, StepNames.Display(StepNames.BatteryHub), Lang.T($"Installs BatteryHub {Payloads.BatteryHubVersion}: battery level of wireless mice, headsets, keyboards and controllers on the taskbar. Starts with Windows.", $"Installe BatteryHub {Payloads.BatteryHubVersion} : niveau de batterie des souris, casques, claviers et manettes sans fil dans la barre des tâches. Démarre avec Windows."), SymbolRegular.Battery1024),
                 new StepItem(StepNames.CrapFixer, "CrapFixer", Lang.T("Applies the recommended tweaks and dark theme, removes bloatware (Candy Crush, Bing News...).", "Applique les tweaks recommandés et le thème sombre, supprime les applis inutiles (Candy Crush, Bing News...)."), SymbolRegular.Broom24),
                 new StepItem(StepNames.Edge, StepNames.Display(StepNames.Edge), Lang.T("Edge's official uninstaller, started so that Windows 11 24H2 does not block it. WebView2 is kept.", "Désinstalleur officiel d'Edge, lancé de façon à ne pas être bloqué par Windows 11 24H2. WebView2 est conservé."), SymbolRegular.Globe24),
-                new StepItem(StepNames.Taskbar, StepNames.Display(StepNames.Taskbar), Lang.T("Pins, in this order: File Explorer, Firefox, Terminal, PowerShell, Settings, Control Panel (replaces the Windows pins). Applied at next sign-in.", "Épingle dans cet ordre : Explorateur, Firefox, Terminal, PowerShell, Paramètres, Panneau de configuration (remplace les épingles de Windows). Appliqué à la prochaine ouverture de session."), SymbolRegular.Pin24),
+                new StepItem(StepNames.Taskbar, StepNames.Display(StepNames.Taskbar), "", SymbolRegular.Pin24),
                 new StepItem(StepNames.Office, StepNames.Display(StepNames.Office), Lang.T("Installs Office and waits for the installation to finish.", "Installe Office et attend la fin de l'installation."), SymbolRegular.Document24),
                 new StepItem(StepNames.Activation, StepNames.Display(StepNames.Activation), Lang.T("If Windows is not activated: the key entered, otherwise the BIOS OEM key, otherwise the activation script.", "Si Windows n'est pas activé : clé saisie, sinon clé OEM du BIOS, sinon script d'activation."), SymbolRegular.ShieldCheckmark24),
             };
@@ -93,11 +96,13 @@ namespace RoboConfigurator
             var appsView = new ListCollectionView(_apps);
             appsView.GroupDescriptions.Add(new PropertyGroupDescription(nameof(AppItem.Category)));
             AppsList.ItemsSource = appsView;
+            PinsList.ItemsSource = _pins;
             ShowPage(PostePageIndex);
 
             PcNameText.Text = Environment.MachineName;
             NewNameBox.PlaceholderText = Environment.MachineName;
             if (options.Simulation) SimulationBadge.Visibility = Visibility.Visible;
+            InitOfficeChoices();
             LoadConfig();
 
             Loaded += async (s, e) => await Task.WhenAll(LoadSystemInfoAsync(), CheckForUpdateAsync());
@@ -149,10 +154,18 @@ namespace RoboConfigurator
                 Edition = _options.Edition,
                 CleanUpOnError = _options.ForceCleanUp,
                 NiniteApps = _options.Apps,
+                TaskbarPins = _options.Pins,
             };
             if (_options.Errors.Any())
                 ShowMessage(ConfigMessage, InfoBarSeverity.Error, Lang.T("Command-line options ignored", "Options de lancement ignorées"), string.Join("\n", _options.Errors));
 
+            ApplyConfig(config);
+        }
+
+        private static int IndexOr0(string[] values, string value) => Math.Max(0, Array.IndexOf(values, value ?? ""));
+
+        private void ApplyConfig(RunConfig config)
+        {
             NewNameBox.Text = config.NewName;
             foreach (var step in _steps) step.IsSelected = config.Has(step.Key);
             TweaksBox.SelectedIndex = config.AllTweaks ? 1 : 0;
@@ -160,11 +173,101 @@ namespace RoboConfigurator
             RestartSwitch.IsChecked = config.AutoRestart;
             CleanUpSwitch.IsChecked = config.CleanUp;
             CleanUpOnErrorSwitch.IsChecked = config.CleanUpOnError;
-            EditionBox.SelectedIndex = Array.IndexOf(EditionValues, config.Edition) is int i && i >= 0 ? i : 0;
+            ResultPageSwitch.IsChecked = config.OpenResultPage;
+            EditionBox.SelectedIndex = IndexOr0(EditionValues, config.Edition);
+            OfficeProductBox.SelectedItem = OfficeChoice.FindProduct(config.OfficeProduct) ?? OfficeChoice.Products[0];
+            OfficeLanguageBox.SelectedIndex = IndexOr0(OfficeLanguageValues, config.OfficeLanguage);
+            AlignmentBox.SelectedIndex = IndexOr0(TaskbarLook.Alignments, config.TaskbarAlignment);
+            SearchBox.SelectedIndex = IndexOr0(TaskbarLook.SearchModes, config.TaskbarSearch);
+            TaskViewBox.SelectedIndex = IndexOr0(TaskbarLook.ShowHide, config.TaskbarTaskView);
+            WidgetsBox.SelectedIndex = IndexOr0(TaskbarLook.ShowHide, config.TaskbarWidgets);
             SelectApps(config.NiniteApps);
+            SelectPins(config.TaskbarPins);
         }
 
-        private const int PostePageIndex = 0, AppsPageIndex = 1, OptionsPageIndex = 2;
+        // Même ordre que les choix de OfficeLanguageBox : "" = langue de Windows
+        private static readonly string[] OfficeLanguageValues = new[] { OfficeChoice.AutoLanguage }.Concat(OfficeChoice.Languages).ToArray();
+
+        private void InitOfficeChoices()
+        {
+            OfficeProductBox.ItemsSource = OfficeChoice.Products;
+            string auto = OfficeChoice.ResolveLanguage(OfficeChoice.AutoLanguage, System.Globalization.CultureInfo.CurrentUICulture);
+            OfficeLanguageBox.ItemsSource = new[] { Lang.T($"Windows language ({auto})", $"Langue de Windows ({auto})") }.Concat(OfficeChoice.Languages).ToArray();
+            OfficeProductBox.SelectedIndex = 0;
+            OfficeLanguageBox.SelectedIndex = 0;
+        }
+
+        private void OnOfficeChanged(object sender, System.Windows.Controls.SelectionChangedEventArgs e)
+        {
+            if (OfficeHint == null || OfficeProductBox.SelectedItem == null || OfficeLanguageBox.SelectedIndex < 0) return;
+            var payload = Payloads.OfficeFor(new RunConfig
+            {
+                OfficeProduct = ((OfficeProduct)OfficeProductBox.SelectedItem).Id,
+                OfficeLanguage = OfficeLanguageValues[OfficeLanguageBox.SelectedIndex],
+            });
+            OfficeHint.Text = Payloads.IsEmbedded(payload)
+                ? Lang.T("Installer embedded in this exe (payloads\\OfficeSetup.exe).", "Installateur intégré à cet exe (payloads\\OfficeSetup.exe).")
+                : Lang.T("Official Microsoft installer, downloaded during the setup.", "Installateur officiel de Microsoft, téléchargé pendant la configuration.");
+        }
+
+        private RunConfig BuildConfig(string name, string key) => new RunConfig
+        {
+            NewName = name,
+            Steps = _steps.Where(s => s.IsSelected).Select(s => s.Key).ToArray(),
+            AllTweaks = TweaksBox.SelectedIndex == 1,
+            WindowsKey = key,
+            AutoRestart = RestartSwitch.IsChecked == true,
+            CleanUp = CleanUpSwitch.IsChecked == true,
+            CleanUpOnError = CleanUpSwitch.IsChecked == true && CleanUpOnErrorSwitch.IsChecked == true,
+            OpenResultPage = ResultPageSwitch.IsChecked == true,
+            Edition = EditionValues[Math.Max(0, EditionBox.SelectedIndex)],
+            NiniteApps = SelectedApps,
+            TaskbarPins = SelectedPins,
+            TaskbarAlignment = TaskbarLook.Alignments[Math.Max(0, AlignmentBox.SelectedIndex)],
+            TaskbarSearch = TaskbarLook.SearchModes[Math.Max(0, SearchBox.SelectedIndex)],
+            TaskbarTaskView = TaskbarLook.ShowHide[Math.Max(0, TaskViewBox.SelectedIndex)],
+            TaskbarWidgets = TaskbarLook.ShowHide[Math.Max(0, WidgetsBox.SelectedIndex)],
+            OfficeProduct = (OfficeProductBox.SelectedItem as OfficeProduct)?.Id ?? OfficeChoice.DefaultProduct,
+            OfficeLanguage = OfficeLanguageValues[Math.Max(0, OfficeLanguageBox.SelectedIndex)],
+        };
+
+        private void OnExportClick(object sender, RoutedEventArgs e)
+        {
+            var dialog = new Microsoft.Win32.SaveFileDialog
+            {
+                FileName = Lang.T("RoboConfigurator-settings.json", "RoboConfigurator-reglages.json"),
+                Filter = Lang.T("Settings (*.json)|*.json", "Réglages (*.json)|*.json"),
+            };
+            if (dialog.ShowDialog(this) != true) return;
+            try
+            {
+                // Sans nom de PC ni clé Windows (chiffrée pour ce PC seulement) : les réglages servent pour d'autres PC
+                BuildConfig("", "").Save(dialog.FileName);
+                ShowMessage(ConfigMessage, InfoBarSeverity.Success, Lang.T("Settings saved", "Réglages enregistrés"),
+                    Lang.T($"{dialog.FileName}\nOn another PC, load it with the open button next to “Start over”.", $"{dialog.FileName}\nSur un autre PC, le charger avec le bouton d’ouverture à côté de « Tout recommencer »."));
+                Log.Info(Lang.T($"Settings exported to {dialog.FileName}", $"Réglages exportés dans {dialog.FileName}"));
+            }
+            catch (Exception ex) { ShowMessage(ConfigMessage, InfoBarSeverity.Error, Lang.T("Could not save the settings", "Impossible d’enregistrer les réglages"), ex.Message); }
+        }
+
+        private void OnImportClick(object sender, RoutedEventArgs e)
+        {
+            var dialog = new Microsoft.Win32.OpenFileDialog { Filter = Lang.T("Settings (*.json)|*.json", "Réglages (*.json)|*.json") };
+            if (dialog.ShowDialog(this) != true) return;
+            try
+            {
+                var config = RunConfig.Load(dialog.FileName);
+                config.WindowsKey = KeyBox.Text.Trim().ToUpperInvariant();
+                config.NewName = NewNameBox.Text.Trim().ToUpperInvariant();
+                ApplyConfig(config);
+                ShowMessage(ConfigMessage, InfoBarSeverity.Success, Lang.T("Settings loaded", "Réglages chargés"),
+                    Lang.T($"{dialog.FileName}\nThe PC name and Windows key you entered are kept. Check the pages, then click Start.", $"{dialog.FileName}\nLe nom du PC et la clé Windows saisis sont conservés. Vérifiez les pages, puis cliquez sur Démarrer."));
+                Log.Info(Lang.T($"Settings imported from {dialog.FileName}", $"Réglages importés depuis {dialog.FileName}"));
+            }
+            catch (Exception ex) { ShowMessage(ConfigMessage, InfoBarSeverity.Error, Lang.T("Could not read these settings", "Impossible de lire ces réglages"), ex.Message); }
+        }
+
+        private const int PostePageIndex = 0, AppsPageIndex = 1, PinsPageIndex = 2, OptionsPageIndex = 3;
 
         private void OnNavChanged(object sender, System.Windows.Controls.SelectionChangedEventArgs e)
         {
@@ -173,6 +276,7 @@ namespace RoboConfigurator
             int page = NavList.SelectedIndex;
             PostePage.Visibility = page == PostePageIndex ? Visibility.Visible : Visibility.Collapsed;
             AppsPage.Visibility = page == AppsPageIndex ? Visibility.Visible : Visibility.Collapsed;
+            PinsPage.Visibility = page == PinsPageIndex ? Visibility.Visible : Visibility.Collapsed;
             OptionsPage.Visibility = page == OptionsPageIndex ? Visibility.Visible : Visibility.Collapsed;
             switch (page)
             {
@@ -180,6 +284,11 @@ namespace RoboConfigurator
                     PageTitleText.Text = "Applications";
                     PageSubtitleText.Text = Lang.T("Apps installed by the Ninite step. The default selection is already checked: add or remove apps as needed.",
                                                    "Applis installées par l’étape Ninite. La sélection par défaut est déjà cochée : ajoutez-en ou retirez-en selon le besoin.");
+                    break;
+                case PinsPageIndex:
+                    PageTitleText.Text = Lang.T("Taskbar", "Barre des tâches");
+                    PageSubtitleText.Text = Lang.T("Pins set by the Taskbar step, from left to right. Check what you want and use the arrows to change the order. The Windows pins (Edge, Store...) are removed.",
+                                                   "Épingles posées par l’étape Barre des tâches, de gauche à droite. Cochez ce que vous voulez et changez l’ordre avec les flèches. Les épingles de Windows (Edge, Store...) sont retirées.");
                     break;
                 case OptionsPageIndex:
                     PageTitleText.Text = "Options";
@@ -219,6 +328,70 @@ namespace RoboConfigurator
         }
 
         private void OnAppsDefaultClick(object sender, RoutedEventArgs e) => SelectApps(NiniteApps.Default);
+
+        private void SelectPins(IEnumerable<string> ids)
+        {
+            var selected = TaskbarPins.Normalize(ids);
+            foreach (var item in _pins) item.PropertyChanged -= OnPinChanged;
+            _pins.Clear();
+            foreach (var pin in selected.Select(TaskbarPins.Find).Concat(TaskbarPins.All.Where(p => !selected.Contains(p.Id))))
+            {
+                var item = new PinItem(pin) { IsSelected = selected.Contains(pin.Id) };
+                item.PropertyChanged += OnPinChanged;
+                _pins.Add(item);
+            }
+            UpdatePinsSummary();
+        }
+
+        private void OnPinChanged(object sender, PropertyChangedEventArgs e) => UpdatePinsSummary();
+
+        private string[] SelectedPins => _pins.Where(p => p.IsSelected).Select(p => p.Pin.Id).ToArray();
+
+        private void UpdatePinsSummary()
+        {
+            var pins = SelectedPins;
+            PinsCountText.Text = Lang.T($"{pins.Length} pin(s), from left to right: {TaskbarPins.Names(pins)}", $"{pins.Length} épingle(s), de gauche à droite : {TaskbarPins.Names(pins)}");
+            _items[StepNames.Taskbar].Description = pins.Length == 0
+                ? Lang.T("No pin selected: choose them in the Taskbar menu.", "Aucune épingle choisie : à choisir dans le menu Barre des tâches.")
+                : Lang.T($"Pins, in this order: {TaskbarPins.Names(pins)} (replaces the Windows pins). Applied at next sign-in.",
+                         $"Épingle dans cet ordre : {TaskbarPins.Names(pins)} (remplace les épingles de Windows). Appliqué à la prochaine ouverture de session.");
+        }
+
+        private void MovePin(object sender, int offset)
+        {
+            if (!((sender as FrameworkElement)?.Tag is PinItem item)) return;
+            int from = _pins.IndexOf(item), to = from + offset;
+            if (from < 0 || to < 0 || to >= _pins.Count) return;
+            _pins.Move(from, to);
+            UpdatePinsSummary();
+        }
+
+        private void OnPinUpClick(object sender, RoutedEventArgs e) => MovePin(sender, -1);
+
+        private void OnPinDownClick(object sender, RoutedEventArgs e) => MovePin(sender, 1);
+
+        private void OnPinsDefaultClick(object sender, RoutedEventArgs e) => SelectPins(TaskbarPins.Default);
+
+        private void OnPinAddClick(object sender, RoutedEventArgs e)
+        {
+            var dialog = new Microsoft.Win32.OpenFileDialog
+            {
+                Title = Lang.T("Shortcut to pin", "Raccourci à épingler"),
+                Filter = Lang.T("Shortcuts (*.lnk)|*.lnk", "Raccourcis (*.lnk)|*.lnk"),
+                InitialDirectory = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonStartMenu), "Programs"),
+                // Sinon la boîte de dialogue ouvrirait la cible du raccourci au lieu du .lnk
+                DereferenceLinks = false,
+                Multiselect = true,
+            };
+            if (dialog.ShowDialog(this) != true) return;
+            var ids = SelectedPins.ToList();
+            foreach (string file in dialog.FileNames)
+            {
+                var pin = TaskbarPins.Custom(file);
+                if (pin != null && !ids.Contains(pin.Id, StringComparer.OrdinalIgnoreCase)) ids.Add(pin.Id);
+            }
+            SelectPins(ids);
+        }
 
         private void OnAppsNoneClick(object sender, RoutedEventArgs e) => SelectApps(new string[0]);
 
@@ -315,15 +488,8 @@ namespace RoboConfigurator
         private void OnResetClick(object sender, RoutedEventArgs e)
         {
             ForgetPreviousRun();
-            foreach (var step in _steps) { step.AlreadyDone = false; step.IsSelected = true; }
-            NewNameBox.Text = "";
-            KeyBox.Text = "";
-            TweaksBox.SelectedIndex = 0;
-            RestartSwitch.IsChecked = true;
-            CleanUpSwitch.IsChecked = true;
-            CleanUpOnErrorSwitch.IsChecked = false;
-            EditionBox.SelectedIndex = 0;
-            SelectApps(NiniteApps.Default);
+            foreach (var step in _steps) step.AlreadyDone = false;
+            ApplyConfig(new RunConfig());
             ShowMessage(ConfigMessage, InfoBarSeverity.Success, Lang.T("Everything will be redone", "Tout sera refait"),
                 Lang.T("Completed steps and the saved settings have been forgotten.", "Les étapes déjà faites et la configuration enregistrée ont été oubliées."));
         }
@@ -354,18 +520,15 @@ namespace RoboConfigurator
                 return;
             }
 
-            var config = new RunConfig
+            if (_items[StepNames.Taskbar].IsSelected && SelectedPins.Length == 0)
             {
-                NewName = name,
-                Steps = _steps.Where(s => s.IsSelected).Select(s => s.Key).ToArray(),
-                AllTweaks = TweaksBox.SelectedIndex == 1,
-                WindowsKey = key,
-                AutoRestart = RestartSwitch.IsChecked == true,
-                CleanUp = CleanUpSwitch.IsChecked == true,
-                CleanUpOnError = CleanUpSwitch.IsChecked == true && CleanUpOnErrorSwitch.IsChecked == true,
-                Edition = EditionValues[Math.Max(0, EditionBox.SelectedIndex)],
-                NiniteApps = SelectedApps,
-            };
+                ShowPage(PinsPageIndex);
+                ShowMessage(ConfigMessage, InfoBarSeverity.Error, Lang.T("No pin selected for the taskbar", "Aucune épingle choisie pour la barre des tâches"),
+                    Lang.T("Check at least one pin, or turn off the Taskbar step.", "Cochez au moins une épingle, ou désactivez l’étape Barre des tâches."));
+                return;
+            }
+
+            var config = BuildConfig(name, key);
 
             var confirm = new Wpf.Ui.Controls.MessageBox
             {
@@ -485,6 +648,9 @@ namespace RoboConfigurator
             RestartNowButton.Visibility = Visibility.Visible;
             Activate();
 
+            // Sans redémarrage, la page s'ouvre tout de suite ; sinon le moteur l'a programmée pour la prochaine ouverture de session
+            if (config.OpenResultPage && _result.ResultPagePath != null && !_result.ResultPageAtSignIn) Engine.OpenResultPage(_result.ResultPagePath);
+
             // Arrêt demandé : pas de redémarrage automatique
             if (config.AutoRestart && !_result.StopRequested) StartRestartCountdown();
             else CloseButton.Visibility = Visibility.Visible;
@@ -524,6 +690,11 @@ namespace RoboConfigurator
             RunSubtitle.Text = Lang.T("Restart cancelled. Remember to restart the PC to finish the setup.", "Redémarrage annulé. Pensez à redémarrer le PC pour finaliser la configuration.");
             CancelRestartButton.Visibility = Visibility.Collapsed;
             CloseButton.Visibility = Visibility.Visible;
+            if (_result?.ResultPageAtSignIn == true)
+            {
+                _result.ResultPageAtSignIn = false;
+                Engine.OpenResultPageNow(_result.ResultPagePath);
+            }
         }
 
         private void OnRestartNowClick(object sender, RoutedEventArgs e)
@@ -539,8 +710,11 @@ namespace RoboConfigurator
 
         private void OnOpenFolderClick(object sender, RoutedEventArgs e) => Process.Start(SystemInfo.WindowsExe("explorer.exe"), $"\"{_workDir}\"");
 
-        private void OnOpenReportClick(object sender, RoutedEventArgs e) =>
-            Process.Start(new ProcessStartInfo(_result.ReportPath) { UseShellExecute = true });
+        private void OnOpenReportClick(object sender, RoutedEventArgs e)
+        {
+            if (_result.ResultPagePath != null && File.Exists(_result.ResultPagePath)) Engine.OpenResultPage(_result.ResultPagePath);
+            else Process.Start(new ProcessStartInfo(_result.ReportPath) { UseShellExecute = true });
+        }
 
         private void OnCloseClick(object sender, RoutedEventArgs e) => Close();
 

@@ -50,8 +50,29 @@ namespace RoboConfigurator.Core
 
         public static readonly Payload Ninite    = new Payload("Ninite.exe",      NiniteApps.Url(NiniteApps.Default), NiniteSigner);
         public static readonly Payload CrapFixer = new Payload("CrapFixer.zip",   "https://nextcloud.robocnop.be/s/Czayj7x7AmdAsJj/download");
-        public static readonly Payload Office    = new Payload("OfficeSetup.exe", "https://nextcloud.robocnop.be/s/AabmSfHFBTR6e6J/download", MicrosoftSigner);
+        /// <summary>Uniquement le fichier intégré à l'exe (payloads\OfficeSetup.exe) : sinon <see cref="OfficeFor"/>.</summary>
+        public static readonly Payload Office    = new Payload("OfficeSetup.exe", OfficeChoice.Url(OfficeChoice.DefaultProduct, "en-us", "x64"), MicrosoftSigner);
+
+        public static bool IsEmbedded(Payload payload)
+        {
+            using (var stream = Assembly.GetExecutingAssembly().GetManifestResourceStream("Payload." + payload.File)) return stream != null;
+        }
+
+        public static Payload OfficeFor(RunConfig config)
+        {
+            if (IsEmbedded(Office)) return Office;
+            string language = OfficeChoice.ResolveLanguage(config.OfficeLanguage, System.Globalization.CultureInfo.CurrentUICulture);
+            string platform = OfficeChoice.Platform();
+            return new Payload(OfficeChoice.FileName(config.OfficeProduct, language, platform),
+                               OfficeChoice.Url(config.OfficeProduct, language, platform), MicrosoftSigner);
+        }
         public static readonly Payload Mas       = new Payload("MAS_AIO.cmd",     "https://nextcloud.robocnop.be/s/mZQFfJ5YzBX5JeR/download");
+        // Installateur non signé : son empreinte est celle publiée dans le SHA256SUMS.txt signé de la version (relevée le 28/11/2026).
+        // Version figée pour pouvoir la vérifier ; BatteryHub se met ensuite à jour tout seul (mises à jour signées).
+        public const string BatteryHubVersion = "1.5.1";
+        public static readonly Payload BatteryHub = new Payload($"BatteryHub-Setup-{BatteryHubVersion}.exe",
+            $"https://github.com/imacnop/Wireless-Device-Battery-Monitor/releases/download/v{BatteryHubVersion}/BatteryHub-Setup-{BatteryHubVersion}.exe",
+            sha256: "3c9c26ae0c305897dc62ac493524e27d5994e36198499c2b806a4275f9940509");
 
         public static Payload ForStep(string step, RunConfig config)
         {
@@ -61,8 +82,9 @@ namespace RoboConfigurator.Core
                 case StepNames.Ninite:
                     return NiniteApps.IsDefault(config.NiniteApps) ? Ninite
                          : new Payload(NiniteApps.FileName(config.NiniteApps), NiniteApps.Url(config.NiniteApps), NiniteSigner);
+                case StepNames.BatteryHub: return BatteryHub;
                 case StepNames.CrapFixer: return CrapFixer;
-                case StepNames.Office: return Office;
+                case StepNames.Office: return OfficeFor(config);
                 default: return null;
             }
         }
