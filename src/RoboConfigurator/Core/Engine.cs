@@ -219,6 +219,8 @@ namespace RoboConfigurator.Core
             if (!_result.HasUnfinished && !_result.AfterRestart.Any()) File.Delete(_configFile);
             CleanUp();
             _current = null;
+            // Après le nettoyage, pour en montrer le résultat ; sur le Bureau, hors du dossier supprimé
+            WriteResultPage();
             ScheduleResultPage();
         }
 
@@ -683,7 +685,7 @@ namespace RoboConfigurator.Core
             string pinned = TaskbarPinsFolder;
             Log.Info(Lang.T("Pins before: ", "Épingles avant : ") + PinnedList(pinned));
             ResetTaskbarPins(pinned, Path.Combine(dir, "Sauvegarde-barre-des-taches"));
-            ApplyTaskbarLook();
+            var lookFailed = ApplyTaskbarLook();
             RestartExplorer();
 
             Thread.Sleep(8000);
@@ -697,6 +699,10 @@ namespace RoboConfigurator.Core
             var expected = ids.Select(TaskbarPins.Find).Where(p => !notInstalled.Contains(p)).ToList();
             var missing = expected.Where(p => !p.IsStoreApp && !IsPinned(p, pinned)).ToList();
             CheckConsoles(ids);
+            // Réessayée au prochain lancement : un réglage non écrit ne doit pas marquer l'étape comme faite
+            if (lookFailed.Any())
+                throw new StepNotDoneException(Lang.T($"Taskbar settings not applied: {string.Join(", ", lookFailed.Select(c => c.Name))} (see the log)",
+                                                      $"Réglages de la barre des tâches non appliqués : {string.Join(", ", lookFailed.Select(c => c.Name))} (voir le journal)"));
             if (notInstalled.Any())
                 return Lang.T($"Not installed, so not pinned: {string.Join(", ", notInstalled.Select(p => p.Name))}", $"Non installé, donc pas épinglé : {string.Join(", ", notInstalled.Select(p => p.Name))}");
             if (missing.Any())
@@ -709,8 +715,9 @@ namespace RoboConfigurator.Core
             return null;
         }
 
-        private void ApplyTaskbarLook()
+        private List<RegistryChange> ApplyTaskbarLook()
         {
+            var failed = new List<RegistryChange>();
             foreach (var change in TaskbarLook.Changes(_config, SystemInfo.IsWin11))
             {
                 try
@@ -722,8 +729,9 @@ namespace RoboConfigurator.Core
                     }
                     Log.Ok(change.ToString());
                 }
-                catch (Exception ex) { Log.Warn($"{change}{Lang.T(": ", " : ")}{ex.Message}"); }
+                catch (Exception ex) { failed.Add(change); Log.Error(change.ToString(), ex); }
             }
+            return failed;
         }
 
         /// <summary>
@@ -1000,8 +1008,17 @@ namespace RoboConfigurator.Core
             }
         }
 
-        private void WriteResultPage(IList<StepOutcome> outcomes, IEnumerable<string> reportLines)
+        private List<string> _reportLines;
+
+        private void WriteResultPage()
         {
+            if (_reportLines == null) return;
+            var outcomes = Outcomes();
+            var cleanUp = _items[CleanUpKey];
+            outcomes.Add(new StepOutcome(cleanUp.Title,
+                cleanUp.Status == StepStatus.Done ? OutcomeKind.Ok : cleanUp.Status == StepStatus.Warning || cleanUp.Status == StepStatus.Failed ? OutcomeKind.Warning : OutcomeKind.Skipped,
+                cleanUp.StatusText, cleanUp.Detail));
+            var reportLines = _reportLines;
             try
             {
                 string pc = _result.PendingName ?? Environment.MachineName;
@@ -1033,7 +1050,7 @@ namespace RoboConfigurator.Core
                 _result.ReportPath = _simulation ? path : desktopCopy;
                 Log.Ok(Lang.T($"Report saved{(_simulation ? "" : " to the desktop and")} in {path}", $"Rapport enregistré{(_simulation ? "" : " sur le Bureau et")} dans {path}"));
                 Set(ReportKey, StepStatus.Done, _simulation ? path : Lang.T($"Copied to the desktop: {file}", $"Copié sur le Bureau : {file}"));
-                WriteResultPage(outcomes, lines);
+                _reportLines = lines;
             }
             catch (Exception ex)
             {
@@ -1052,6 +1069,8 @@ namespace RoboConfigurator.Core
             {
                 switch (_items[s].Status)
                 {
+                    case StepStatus.Skipped when _result.Stopped.Contains(s):
+                        Add(s, OutcomeKind.Warning, Lang.T("NOT STARTED (stop requested)", "NON LANCÉE (arrêt demandé)")); break;
                     case StepStatus.Skipped: Add(s, OutcomeKind.Skipped, Lang.T("skipped", "ignorée")); break;
                     case StepStatus.AlreadyDone: Add(s, OutcomeKind.Ok, Lang.T("OK (previous run)", "OK (lancement précédent)")); break;
                     case StepStatus.Done: Add(s, OutcomeKind.Ok, "OK"); break;

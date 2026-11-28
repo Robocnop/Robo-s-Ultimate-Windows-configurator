@@ -80,10 +80,14 @@ namespace RoboConfigurator.Core
             return All.FirstOrDefault(p => p.Id.Equals(id, StringComparison.OrdinalIgnoreCase));
         }
 
+        // Path.IsPathRooted accepte aussi « \x.lnk » et « C:x.lnk », relatifs au lecteur ou au dossier courant
+        private static bool IsFullyQualified(string path) =>
+            path.StartsWith(@"\\") || (path.Length > 2 && char.IsLetter(path[0]) && path[1] == ':' && (path[2] == '\\' || path[2] == '/'));
+
         public static TaskbarPin Custom(string path)
         {
             path = (path ?? "").Trim().Trim('"');
-            if (!path.EndsWith(".lnk", StringComparison.OrdinalIgnoreCase) || path.IndexOfAny(Path.GetInvalidPathChars()) >= 0 || !Path.IsPathRooted(path)) return null;
+            if (!path.EndsWith(".lnk", StringComparison.OrdinalIgnoreCase) || path.IndexOfAny(Path.GetInvalidPathChars()) >= 0 || !IsFullyQualified(path)) return null;
             string name = Path.GetFileNameWithoutExtension(path);
             return TaskbarPin.Link(CustomPrefix + path, name, name, path);
         }

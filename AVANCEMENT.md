@@ -10,7 +10,7 @@ Dernière mise à jour : 28/11/2026. Dernière version publiée : [v2.7.0](https
 | Ninite | ✅ Fonctionne | Oui (v1.0.0) | Cliquer sur **Close** à la fin |
 | CrapFixer | ✅ Fonctionne | Oui (v1.0.0) | 47 tweaks recommandés (46 sur Win10) + thème sombre, 13 applis supprimées |
 | Edge | ❌ Bloqué en v2.4.0 | Oui (PC réel, v2.4.0) | Code 532 sur Edge 155, même depuis les Paramètres. Contournement dans la v2.5.0, à valider |
-| BatteryHub | ⚠️ À valider | Non | v2.8.0 : installateur v1.5.1 (SHA-256 vérifié) en silencieux pour le compte de la session, démarrage avec Windows. Passée s'il est déjà installé |
+| BatteryHub | ⚠️ À valider | Non | v2.8.0 : installateur v1.5.1 (SHA-256 vérifié) en silencieux pour le compte qui lance l'application (lancée avec les identifiants d'un autre administrateur, c'est ce compte-là : l'avertissement « Compte différent » le signale), démarrage avec Windows. Passée s'il est déjà installé |
 | Barre des tâches | ⚠️ À valider | Non | Stratégie « Disposition de l'écran de démarrage » (`C:\ProgramData\RoboConfigurator\BarreDesTaches.xml`). Épingles au choix depuis la v2.8.0 (par défaut Explorateur, Firefox, Invite de commandes, PowerShell, Paramètres, Panneau de configuration), plus alignement, recherche, Affichage des tâches et widgets. Testé sur PC réel en v2.4.0 (sans Paramètres ni Panneau de configuration) : OK, mais Terminal absent des épingles relevées |
 | Office | ⚠️ À valider | Interrompu | v2.8.0 : installateur officiel de Microsoft (c2rsetup.officeapps.live.com) dans la langue du PC, signature vérifiée sur x64 et x86. La VM avait planté pendant l'installation (voir plus bas) |
 | Activation | ⚠️ À valider | Non atteint | Clé fournie, sinon clé OEM du BIOS. Lecture de la clé OEM testée (absente sur un PC monté) |

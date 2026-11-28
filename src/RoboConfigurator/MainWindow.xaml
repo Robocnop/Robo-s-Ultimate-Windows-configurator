@@ -441,12 +441,12 @@
                                 <ui:CardControl.Header>
                                     <StackPanel>
                                         <TextBlock Style="{StaticResource CardTitle}" Text="{local:T 'Widgets (news and weather)', 'Widgets (actualités et météo)'}" />
-                                        <TextBlock Style="{StaticResource Secondary}" Text="{local:T 'Hidden for every account of the PC.', 'Masqués pour tous les comptes du PC.'}" />
+                                        <TextBlock Style="{StaticResource Secondary}" Text="{local:T 'Hide: blocked for every account of the PC. Allow: lifts that block, each account keeps its own choice.', 'Masquer : bloqués pour tous les comptes du PC. Autoriser : lève ce blocage, chaque compte garde son propre choix.'}" />
                                     </StackPanel>
                                 </ui:CardControl.Header>
                                 <ComboBox x:Name="WidgetsBox" Width="240" SelectedIndex="0">
                                     <ComboBoxItem Content="{local:T 'Do not change', 'Ne pas changer'}" />
-                                    <ComboBoxItem Content="{local:T 'Show', 'Afficher'}" />
+                                    <ComboBoxItem Content="{local:T 'Allow', 'Autoriser'}" />
                                     <ComboBoxItem Content="{local:T 'Hide', 'Masquer'}" />
                                 </ComboBox>
                             </ui:CardControl>

@@ -80,6 +80,9 @@ namespace RoboConfigurator.Tests
             Assert.Contains("DesktopApplicationLinkPath", pin.XmlElement);
             Assert.Null(TaskbarPins.Find(@"lnk:C:\Windows\notepad.exe"));
             Assert.Null(TaskbarPins.Find("lnk:relative.lnk"));
+            Assert.Null(TaskbarPins.Find(@"lnk:C:x.lnk"));
+            Assert.Null(TaskbarPins.Find(@"lnk:\x.lnk"));
+            Assert.NotNull(TaskbarPins.Find(@"lnk:\\serveur\partage\x.lnk"));
             Assert.Equal(new[] { "cmd", @"lnk:C:\a b\x.lnk" }, TaskbarPins.Normalize(new[] { "cmd", @"lnk:C:\a b\x.lnk", @"lnk:C:\bad.exe" }));
         }
 

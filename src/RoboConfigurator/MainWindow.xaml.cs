@@ -455,8 +455,8 @@ namespace RoboConfigurator
             // seraient ceux de ce compte, pas ceux de la personne connectée
             if (!string.IsNullOrEmpty(info.SessionUser) && !info.SessionUser.Equals(SystemInfo.ProcessUser, StringComparison.OrdinalIgnoreCase))
             {
-                string warning = Lang.T($"The app runs as {SystemInfo.ProcessUser} but the open session is {info.SessionUser}: the tweaks for the user, the taskbar and the desktop report will apply to {SystemInfo.ProcessUser}. Sign in with the account to set up, then run the app again.",
-                                        $"L'application tourne avec {SystemInfo.ProcessUser} mais la session ouverte est celle de {info.SessionUser} : les réglages de l'utilisateur, la barre des tâches et le rapport du Bureau s'appliqueront à {SystemInfo.ProcessUser}. Ouvrez la session du compte à configurer, puis relancez l'application.");
+                string warning = Lang.T($"The app runs as {SystemInfo.ProcessUser} but the open session is {info.SessionUser}: the tweaks for the user, the taskbar, BatteryHub and the desktop report will apply to {SystemInfo.ProcessUser}. Sign in with the account to set up, then run the app again.",
+                                        $"L'application tourne avec {SystemInfo.ProcessUser} mais la session ouverte est celle de {info.SessionUser} : les réglages de l'utilisateur, la barre des tâches, BatteryHub et le rapport du Bureau s'appliqueront à {SystemInfo.ProcessUser}. Ouvrez la session du compte à configurer, puis relancez l'application.");
                 Log.Warn(warning);
                 if (!ConfigMessage.IsOpen || ConfigMessage.Severity != InfoBarSeverity.Error)
                     ShowMessage(ConfigMessage, InfoBarSeverity.Warning, Lang.T("Different account", "Compte différent"), warning);
