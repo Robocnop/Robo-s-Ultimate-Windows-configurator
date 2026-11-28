@@ -44,6 +44,13 @@ que celui de la session, BatteryHub est installé pour ce compte-là. L'avertiss
 Tout est testé en simulation et par 146 tests unitaires, mais aucune étape ne tourne en vrai avant une release. `tests\sandbox.ps1`
 lance l'exe dans Windows Sandbox : à activer sur le PC de développement et à passer avant chaque release.
 
+### B7 — L'activation dépend de VBScript (P1, à moyen terme)
+
+`slmgr.vbs` est lancé par `cscript.exe`. Microsoft retire VBScript de Windows (déjà absent de Windows Sandbox : « There is no script
+engine for file extension .vbs », relevé le 28/11/2026). Le jour où il manque, l'étape Activation échoue. À faire : passer par les
+méthodes WMI de `SoftwareLicensingService` (`InstallProductKey`, `RefreshLicenseStatus`) et `SoftwareLicensingProduct.Activate()`,
+sans VBScript, et transformer une erreur WMI en « non faite » avec un message clair plutôt qu'en exception brute.
+
 ### B6 — Petits points (P3)
 
 - Actions GitHub épinglées par étiquette (`@v4`) et non par SHA (reporté de M4).
