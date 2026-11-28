@@ -142,11 +142,13 @@ namespace RoboConfigurator.Core
             {
                 if (!_config.Has(step)) Set(step, StepStatus.Skipped, Lang.T("Not selected in the settings", "Non cochée dans la configuration"));
                 else if (_state.IsDone(step)) Set(step, StepStatus.AlreadyDone, Lang.T("Done during a previous run", "Faite lors d'un lancement précédent"));
-                // Les fichiers système de la sandbox sont ceux de l'hôte, en lecture seule : le désinstalleur échouerait sur chaque fichier (0xEA)
-                else if (step == StepNames.Edge && !_simulation && SystemInfo.IsWindowsSandbox())
+                // Sandbox : fichiers système de l'hôte en lecture seule (Edge), ni VBScript ni service de licence (activation)
+                else if ((step == StepNames.Edge || step == StepNames.Activation) && !_simulation && SystemInfo.IsWindowsSandbox())
                 {
-                    Set(step, StepStatus.Skipped, Lang.T("Skipped in Windows Sandbox: Edge's files cannot be deleted there", "Passée dans Windows Sandbox : les fichiers d'Edge ne peuvent pas y être supprimés"));
-                    Log.Warn(Lang.T("Windows Sandbox detected: the Edge step is skipped", "Windows Sandbox détecté : l'étape Edge est passée"));
+                    Set(step, StepStatus.Skipped, step == StepNames.Edge
+                        ? Lang.T("Skipped in Windows Sandbox: Edge's files cannot be deleted there", "Passée dans Windows Sandbox : les fichiers d'Edge ne peuvent pas y être supprimés")
+                        : Lang.T("Skipped in Windows Sandbox: it has no Windows licensing", "Passée dans Windows Sandbox : elle n'a pas de gestion des licences Windows"));
+                    Log.Warn(Lang.T($"Windows Sandbox detected: {StepNames.Display(step)} is skipped", $"Windows Sandbox détecté : {StepNames.Display(step)} est passée"));
                 }
                 else { Set(step, StepStatus.Pending, Lang.T("Waiting", "En attente")); todo.Add(step); }
             }
@@ -756,6 +758,9 @@ namespace RoboConfigurator.Core
 
         private static void CheckConsoles(string[] ids)
         {
+            // Une épingle sans raccourci n'apparaît pas : elle ne compte pas pour savoir qui est à côté de qui
+            var missing = TaskbarPins.MissingShortcuts(ids).Select(p => p.Id).ToList();
+            ids = ids.Where(id => !missing.Contains(id)).ToArray();
             int cmd = Array.IndexOf(ids, "cmd"), ps = Array.IndexOf(ids, "powershell");
             if (cmd < 0) return;
             string target = SystemInfo.ShortcutTarget(TaskbarPins.Find("cmd").ExpandedLinkPath);

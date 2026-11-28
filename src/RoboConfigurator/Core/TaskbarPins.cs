@@ -10,13 +10,16 @@ namespace RoboConfigurator.Core
     {
         private readonly string[] _name;
 
-        private TaskbarPin(string id, string[] name, string linkPath, string appUserModelId, string desktopAppId, string[] pinnedNames)
+        private readonly string[] _linkPaths;
+
+        private TaskbarPin(string id, string[] name, string[] linkPaths, string appUserModelId, string desktopAppId, string[] pinnedNames)
         {
-            Id = id; _name = name; LinkPath = linkPath; AppUserModelId = appUserModelId; DesktopAppId = desktopAppId; PinnedNames = pinnedNames ?? new string[0];
+            Id = id; _name = name; _linkPaths = linkPaths; AppUserModelId = appUserModelId; DesktopAppId = desktopAppId; PinnedNames = pinnedNames ?? new string[0];
         }
 
-        public static TaskbarPin Link(string id, string en, string fr, string linkPath) =>
-            new TaskbarPin(id, new[] { en, fr }, linkPath, null, null, null);
+        /// <param name="linkPaths">Emplacements possibles selon la version de Windows : le premier qui existe sur le PC est épinglé.</param>
+        public static TaskbarPin Link(string id, string en, string fr, params string[] linkPaths) =>
+            new TaskbarPin(id, new[] { en, fr }, linkPaths, null, null, null);
 
         public static TaskbarPin Store(string id, string en, string fr, string aumid) =>
             new TaskbarPin(id, new[] { en, fr }, null, aumid, null, null);
@@ -28,7 +31,8 @@ namespace RoboConfigurator.Core
         public string Id { get; }
         // Traduit à la lecture : le catalogue peut être créé avant la lecture de -Lang
         public string Name => Lang.T(_name[0], _name[1]);
-        public string LinkPath { get; }
+        public string LinkPath => _linkPaths == null ? null
+            : _linkPaths.FirstOrDefault(p => File.Exists(Environment.ExpandEnvironmentVariables(p))) ?? _linkPaths[0];
         public string AppUserModelId { get; }
         public string DesktopAppId { get; }
         public string[] PinnedNames { get; }
@@ -63,7 +67,9 @@ namespace RoboConfigurator.Core
             TaskbarPin.Link("notepadplusplus", "Notepad++", "Notepad++", CommonPrograms + @"\Notepad++.lnk"),
             // L'invite de commandes reste juste avant PowerShell : les deux consoles côte à côte
             TaskbarPin.Link("cmd", "Command Prompt", "Invite de commandes", UserPrograms + @"\System Tools\Command Prompt.lnk"),
-            TaskbarPin.Link("powershell", "Windows PowerShell", "Windows PowerShell", UserPrograms + @"\Windows PowerShell\Windows PowerShell.lnk"),
+            // Profils récents de Windows 11 : « Windows PowerShell 5.1.lnk » pour tous les utilisateurs, plus de raccourci dans le profil
+            TaskbarPin.Link("powershell", "Windows PowerShell", "Windows PowerShell", UserPrograms + @"\Windows PowerShell\Windows PowerShell.lnk",
+                            CommonPrograms + @"\Windows PowerShell\Windows PowerShell 5.1.lnk", CommonPrograms + @"\Windows PowerShell\Windows PowerShell.lnk"),
             TaskbarPin.Store("terminal", "Windows Terminal", "Terminal Windows", "Microsoft.WindowsTerminal_8wekyb3d8bbwe!App"),
             TaskbarPin.Store("settings", "Settings", "Paramètres", "windows.immersivecontrolpanel_cw5n1h2txyewy!microsoft.windows.immersivecontrolpanel"),
             TaskbarPin.Link("controlpanel", "Control Panel", "Panneau de configuration", UserPrograms + @"\System Tools\Control Panel.lnk"),

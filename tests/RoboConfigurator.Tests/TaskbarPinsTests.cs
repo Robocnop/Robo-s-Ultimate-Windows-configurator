@@ -79,6 +79,20 @@ namespace RoboConfigurator.Tests
         }
 
         [Fact]
+        public void PowerShellShortcut_IsFoundWhereverThisWindowsPutsIt()
+        {
+            // Ancien profil : dans AppData ; Windows 11 récent : « Windows PowerShell 5.1.lnk » dans ProgramData
+            var candidates = new[]
+            {
+                Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), @"Microsoft\Windows\Start Menu\Programs\Windows PowerShell\Windows PowerShell.lnk"),
+                Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), @"Microsoft\Windows\Start Menu\Programs\Windows PowerShell\Windows PowerShell 5.1.lnk"),
+            };
+            if (!candidates.Any(File.Exists)) return;
+            Assert.True(File.Exists(TaskbarPins.Find("powershell").ExpandedLinkPath));
+            Assert.Empty(TaskbarPins.MissingShortcuts(new[] { "powershell" }));
+        }
+
+        [Fact]
         public void Options_Pins()
         {
             var o = Options.Parse(new[] { "-Pins", "cmd, PowerShell,explorer" });
