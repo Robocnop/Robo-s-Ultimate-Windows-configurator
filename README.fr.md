@@ -28,7 +28,7 @@
 <table>
 <tr>
 <td width="40%">
-<video src="https://github.com/user-attachments/assets/b98381f3-054e-4158-bd56-8fa12ace9bbc" controls muted></video>
+<a href="brag-output/brag.fr.mp4"><img src="brag-output/brag.fr.jpg" alt="Vidéo v2.8 : l'appli configure le PC, puis l'invite de commandes est épinglée juste à côté de PowerShell"></a>
 </td>
 <td>
 
