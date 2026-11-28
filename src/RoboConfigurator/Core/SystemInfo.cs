@@ -253,6 +253,29 @@ namespace RoboConfigurator.Core
             }
         }
 
+        /// <summary>Crée un raccourci .lnk par WScript.Shell ; lève une exception en cas d'échec.</summary>
+        public static void CreateShortcut(string lnk, string target, string workingDirectory, string description)
+        {
+            object shell = null, shortcut = null;
+            try
+            {
+                var type = Type.GetTypeFromProgID("WScript.Shell") ?? throw new InvalidOperationException("WScript.Shell unavailable");
+                Directory.CreateDirectory(Path.GetDirectoryName(lnk));
+                shell = Activator.CreateInstance(type);
+                shortcut = type.InvokeMember("CreateShortcut", System.Reflection.BindingFlags.InvokeMethod, null, shell, new object[] { lnk });
+                void SetValue(string name, string value) => shortcut.GetType().InvokeMember(name, System.Reflection.BindingFlags.SetProperty, null, shortcut, new object[] { value });
+                SetValue("TargetPath", target);
+                SetValue("WorkingDirectory", workingDirectory);
+                SetValue("Description", description);
+                shortcut.GetType().InvokeMember("Save", System.Reflection.BindingFlags.InvokeMethod, null, shortcut, null);
+            }
+            finally
+            {
+                if (shortcut != null && System.Runtime.InteropServices.Marshal.IsComObject(shortcut)) System.Runtime.InteropServices.Marshal.ReleaseComObject(shortcut);
+                if (shell != null && System.Runtime.InteropServices.Marshal.IsComObject(shell)) System.Runtime.InteropServices.Marshal.ReleaseComObject(shell);
+            }
+        }
+
         /// <summary>Exécute une commande Windows PowerShell 5.1 (toujours présent) sans fenêtre.</summary>
         public static int PowerShell(string command, Action<string> onLine = null, TimeSpan? timeout = null)
         {

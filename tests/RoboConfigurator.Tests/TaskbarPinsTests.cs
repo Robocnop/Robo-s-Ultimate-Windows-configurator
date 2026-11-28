@@ -93,6 +93,18 @@ namespace RoboConfigurator.Tests
         }
 
         [Fact]
+        public void CreatedShortcut_PointsToItsTarget()
+        {
+            using (var dir = new TempDir())
+            {
+                string lnk = Path.Combine(dir.File("Windows PowerShell"), "Windows PowerShell.lnk");
+                string exe = SystemInfo.SystemExe(@"WindowsPowerShell\v1.0\powershell.exe");
+                SystemInfo.CreateShortcut(lnk, exe, "%HOMEDRIVE%%HOMEPATH%", "Windows PowerShell");
+                Assert.Equal(exe.ToLowerInvariant() + "|", SystemInfo.ShortcutTarget(lnk));
+            }
+        }
+
+        [Fact]
         public void Options_Pins()
         {
             var o = Options.Parse(new[] { "-Pins", "cmd, PowerShell,explorer" });

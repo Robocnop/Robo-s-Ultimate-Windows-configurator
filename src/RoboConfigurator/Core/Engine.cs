@@ -656,6 +656,7 @@ namespace RoboConfigurator.Core
             string dir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), "RoboConfigurator");
             string file = Path.Combine(dir, "BarreDesTaches.xml");
             Directory.CreateDirectory(dir);
+            EnsurePowerShellShortcut(ids);
             File.WriteAllText(file, TaskbarPins.Layout(ids), new UTF8Encoding(false));
             Log.Info(Lang.T($"Taskbar layout written to {file}", $"Disposition de la barre des tâches écrite dans {file}"));
             LogTaskbarSources(ids);
@@ -753,6 +754,24 @@ namespace RoboConfigurator.Core
                 return files.Any(f => pin.PinnedNames.Any(n => Path.GetFileNameWithoutExtension(f).Equals(n, StringComparison.OrdinalIgnoreCase)));
             string wanted = SystemInfo.ShortcutTarget(pin.ExpandedLinkPath);
             return wanted != null && files.Any(f => wanted.Equals(SystemInfo.ShortcutTarget(f), StringComparison.OrdinalIgnoreCase));
+        }
+
+        /// <summary>
+        /// Windows Sandbox, et des profils créés autrement que par la première ouverture de session, n'ont aucun raccourci
+        /// Windows PowerShell : sans lui l'épingle est ignorée. Il est recréé là où Windows le met normalement.
+        /// </summary>
+        private static void EnsurePowerShellShortcut(string[] ids)
+        {
+            var pin = TaskbarPins.Find("powershell");
+            if (!ids.Contains(pin.Id) || File.Exists(pin.ExpandedLinkPath)) return;
+            string exe = SystemInfo.SystemExe(@"WindowsPowerShell\v1.0\powershell.exe");
+            if (!File.Exists(exe)) return;
+            try
+            {
+                SystemInfo.CreateShortcut(pin.ExpandedLinkPath, exe, "%HOMEDRIVE%%HOMEPATH%", "Windows PowerShell");
+                Log.Ok(Lang.T($"Windows PowerShell shortcut was missing, created: {pin.ExpandedLinkPath}", $"Raccourci Windows PowerShell absent, créé : {pin.ExpandedLinkPath}"));
+            }
+            catch (Exception ex) { Log.Warn(Lang.T($"Could not create the Windows PowerShell shortcut: {ex.Message}", $"Impossible de créer le raccourci Windows PowerShell : {ex.Message}")); }
         }
 
         private static void CheckConsoles(string[] ids)
