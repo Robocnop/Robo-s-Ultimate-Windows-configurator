@@ -118,6 +118,11 @@ namespace RoboConfigurator.Core
         /// <summary>Compte qui fait tourner l'application, « DOMAINE\nom ».</summary>
         public static string ProcessUser => $"{Environment.UserDomainName}\\{Environment.UserName}";
 
+        /// <summary>Windows Sandbox ouvre toujours la session WDAGUtilityAccount.</summary>
+        public static bool IsWindowsSandbox(string userName) => string.Equals(userName, "WDAGUtilityAccount", StringComparison.OrdinalIgnoreCase);
+
+        public static bool IsWindowsSandbox() => IsWindowsSandbox(Environment.UserName);
+
         public static bool IsAdministrator() =>
             new System.Security.Principal.WindowsPrincipal(System.Security.Principal.WindowsIdentity.GetCurrent())
                 .IsInRole(System.Security.Principal.WindowsBuiltInRole.Administrator);

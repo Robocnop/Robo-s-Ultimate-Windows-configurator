@@ -87,6 +87,15 @@ namespace RoboConfigurator.Tests
         }
 
         [Fact]
+        public void WindowsSandbox_IsRecognisedByItsAccount()
+        {
+            Assert.True(SystemInfo.IsWindowsSandbox("WDAGUtilityAccount"));
+            Assert.True(SystemInfo.IsWindowsSandbox("wdagutilityaccount"));
+            Assert.False(SystemInfo.IsWindowsSandbox("roboc"));
+            Assert.False(SystemInfo.IsWindowsSandbox(null));
+        }
+
+        [Fact]
         public void Config_NewFieldsRoundTrip_OldConfigsGetDefaults()
         {
             using (var dir = new TempDir())

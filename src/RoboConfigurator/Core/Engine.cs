@@ -142,6 +142,12 @@ namespace RoboConfigurator.Core
             {
                 if (!_config.Has(step)) Set(step, StepStatus.Skipped, Lang.T("Not selected in the settings", "Non cochée dans la configuration"));
                 else if (_state.IsDone(step)) Set(step, StepStatus.AlreadyDone, Lang.T("Done during a previous run", "Faite lors d'un lancement précédent"));
+                // Les fichiers système de la sandbox sont ceux de l'hôte, en lecture seule : le désinstalleur échouerait sur chaque fichier (0xEA)
+                else if (step == StepNames.Edge && !_simulation && SystemInfo.IsWindowsSandbox())
+                {
+                    Set(step, StepStatus.Skipped, Lang.T("Skipped in Windows Sandbox: Edge's files cannot be deleted there", "Passée dans Windows Sandbox : les fichiers d'Edge ne peuvent pas y être supprimés"));
+                    Log.Warn(Lang.T("Windows Sandbox detected: the Edge step is skipped", "Windows Sandbox détecté : l'étape Edge est passée"));
+                }
                 else { Set(step, StepStatus.Pending, Lang.T("Waiting", "En attente")); todo.Add(step); }
             }
 
