@@ -92,6 +92,33 @@ namespace RoboConfigurator
         }
     }
 
+    /// <summary>Une épingle proposée sur la page Barre des tâches ; sa place dans la liste est sa place dans la barre.</summary>
+    public sealed class PinItem : INotifyPropertyChanged
+    {
+        public PinItem(TaskbarPin pin) { Pin = pin; }
+
+        public TaskbarPin Pin { get; }
+        public string Name => Pin.Name;
+        public string Hint => Pin.IsStoreApp || Pin.LinkPath == null ? Lang.T("Built into Windows", "Intégré à Windows")
+                            : !System.IO.File.Exists(Pin.ExpandedLinkPath) ? Lang.T("Not installed yet: pinned only if a step installs it (Ninite...)", "Pas encore installé : épinglé seulement si une étape l’installe (Ninite...)")
+                            : Pin.Id.StartsWith(TaskbarPins.CustomPrefix) ? Pin.ExpandedLinkPath
+                            : Lang.T("Installed", "Installé");
+
+        private bool _isSelected;
+        public bool IsSelected
+        {
+            get => _isSelected;
+            set
+            {
+                if (_isSelected == value) return;
+                _isSelected = value;
+                PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(IsSelected)));
+            }
+        }
+
+        public event PropertyChangedEventHandler PropertyChanged;
+    }
+
     public sealed class AppItem : INotifyPropertyChanged
     {
         public AppItem(NiniteApp app) { App = app; }

@@ -118,6 +118,23 @@ namespace RoboConfigurator.Core
         /// <summary>Compte qui fait tourner l'application, « DOMAINE\nom ».</summary>
         public static string ProcessUser => $"{Environment.UserDomainName}\\{Environment.UserName}";
 
+        /// <summary>Windows Sandbox ouvre toujours la session WDAGUtilityAccount.</summary>
+        public static bool IsWindowsSandbox(string userName) => string.Equals(userName, "WDAGUtilityAccount", StringComparison.OrdinalIgnoreCase);
+
+        public static bool IsWindowsSandbox() => IsWindowsSandbox(Environment.UserName);
+
+        /// <summary>Étapes impossibles dans Windows Sandbox, relevées lors d'un test réel ; null si l'étape peut y tourner.</summary>
+        public static string SandboxSkipReason(string step)
+        {
+            // Fichiers système en lecture seule, partagés avec l'hôte : la désinstallation échoue (0xEA) jusqu'au délai de 10 min
+            if (step == StepNames.Edge)
+                return Lang.T("Skipped in Windows Sandbox: Edge's files cannot be deleted there", "Passée dans Windows Sandbox : les fichiers d'Edge ne peuvent pas y être supprimés");
+            // Ni VBScript (slmgr.vbs) ni service de licence
+            if (step == StepNames.Activation)
+                return Lang.T("Skipped in Windows Sandbox: it has no Windows licensing", "Passée dans Windows Sandbox : elle n'a pas de gestion des licences Windows");
+            return null;
+        }
+
         public static bool IsAdministrator() =>
             new System.Security.Principal.WindowsPrincipal(System.Security.Principal.WindowsIdentity.GetCurrent())
                 .IsInRole(System.Security.Principal.WindowsBuiltInRole.Administrator);
@@ -207,6 +224,56 @@ namespace RoboConfigurator.Core
             catch (Exception) { }
             try { if (!p.HasExited) p.Kill(); } catch (Exception) { }
             p.WaitForExit(10000);
+        }
+
+        /// <summary>
+        /// Cible d'un raccourci .lnk, avec ses arguments (« chemin|arguments », chemin en minuscules et sans variables),
+        /// ou null s'il ne peut pas être lu. Lu par WScript.Shell, présent sur tout Windows.
+        /// </summary>
+        public static string ShortcutTarget(string lnk)
+        {
+            object shell = null, shortcut = null;
+            try
+            {
+                var type = Type.GetTypeFromProgID("WScript.Shell");
+                if (type == null || !File.Exists(lnk)) return null;
+                shell = Activator.CreateInstance(type);
+                shortcut = type.InvokeMember("CreateShortcut", System.Reflection.BindingFlags.InvokeMethod, null, shell, new object[] { lnk });
+                string Get(string name) => shortcut.GetType().InvokeMember(name, System.Reflection.BindingFlags.GetProperty, null, shortcut, null) as string ?? "";
+                string target = Get("TargetPath");
+                if (target.Length == 0) return null;
+                try { target = Path.GetFullPath(Environment.ExpandEnvironmentVariables(target)); } catch (Exception) { }
+                return target.ToLowerInvariant() + "|" + Get("Arguments").Trim();
+            }
+            catch (Exception) { return null; }
+            finally
+            {
+                if (shortcut != null && System.Runtime.InteropServices.Marshal.IsComObject(shortcut)) System.Runtime.InteropServices.Marshal.ReleaseComObject(shortcut);
+                if (shell != null && System.Runtime.InteropServices.Marshal.IsComObject(shell)) System.Runtime.InteropServices.Marshal.ReleaseComObject(shell);
+            }
+        }
+
+        /// <summary>Crée un raccourci .lnk par WScript.Shell ; lève une exception en cas d'échec.</summary>
+        public static void CreateShortcut(string lnk, string target, string workingDirectory, string description)
+        {
+            object shell = null, shortcut = null;
+            try
+            {
+                var type = Type.GetTypeFromProgID("WScript.Shell") ?? throw new InvalidOperationException("WScript.Shell unavailable");
+                Directory.CreateDirectory(Path.GetDirectoryName(lnk));
+                shell = Activator.CreateInstance(type);
+                shortcut = type.InvokeMember("CreateShortcut", System.Reflection.BindingFlags.InvokeMethod, null, shell, new object[] { lnk });
+                void SetValue(string name, string value) => shortcut.GetType().InvokeMember(name, System.Reflection.BindingFlags.SetProperty, null, shortcut, new object[] { value });
+                SetValue("TargetPath", target);
+                SetValue("WorkingDirectory", workingDirectory);
+                SetValue("Description", description);
+                shortcut.GetType().InvokeMember("Save", System.Reflection.BindingFlags.InvokeMethod, null, shortcut, null);
+            }
+            finally
+            {
+                if (shortcut != null && System.Runtime.InteropServices.Marshal.IsComObject(shortcut)) System.Runtime.InteropServices.Marshal.ReleaseComObject(shortcut);
+                if (shell != null && System.Runtime.InteropServices.Marshal.IsComObject(shell)) System.Runtime.InteropServices.Marshal.ReleaseComObject(shell);
+            }
         }
 
         /// <summary>Exécute une commande Windows PowerShell 5.1 (toujours présent) sans fenêtre.</summary>

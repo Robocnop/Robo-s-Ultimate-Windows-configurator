@@ -13,19 +13,21 @@ namespace RoboConfigurator.Core
     public static class StepNames
     {
         public const string Ninite = "Ninite";
+        public const string BatteryHub = "BatteryHub";
         public const string CrapFixer = "CrapFixer";
         public const string Edge = "Edge";
         public const string Taskbar = "Taskbar";
         public const string Office = "Office";
         public const string Activation = "Activation";
 
-        public static readonly string[] All = { Ninite, CrapFixer, Edge, Taskbar, Office, Activation };
+        public static readonly string[] All = { Ninite, BatteryHub, CrapFixer, Edge, Taskbar, Office, Activation };
 
         /// <summary>Nom affiché de l'étape (interface, journal, rapport) ; les identifiants ci-dessus restent internes.</summary>
         public static string Display(string step)
         {
             switch (step)
             {
+                case BatteryHub: return Lang.T("BatteryHub (wireless batteries)", "BatteryHub (batteries sans fil)");
                 case Edge: return Lang.T("Uninstall Microsoft Edge", "Désinstaller Microsoft Edge");
                 case Taskbar: return Lang.T("Taskbar", "Barre des tâches");
                 case Office: return "Microsoft Office";
@@ -57,6 +59,19 @@ namespace RoboConfigurator.Core
         /// <summary>Édition voulue pour l'activation : "" = garder l'actuelle, "Pro" ou "Home" (Famille).</summary>
         [DataMember] public string Edition { get; set; } = "";
         [DataMember] public string[] NiniteApps { get; set; } = Core.NiniteApps.Default.ToArray();
+        /// <summary>Épingles de la barre des tâches, dans l'ordre d'affichage (identifiants de <see cref="Core.TaskbarPins"/>).</summary>
+        [DataMember] public string[] TaskbarPins { get; set; } = Core.TaskbarPins.Default.ToArray();
+        /// <summary>"" = ne pas changer ; valeurs de <see cref="TaskbarLook"/>.</summary>
+        [DataMember] public string TaskbarAlignment { get; set; } = "";
+        [DataMember] public string TaskbarSearch { get; set; } = "";
+        [DataMember] public string TaskbarTaskView { get; set; } = "";
+        [DataMember] public string TaskbarWidgets { get; set; } = "";
+        [DataMember] public string OfficeProduct { get; set; } = OfficeChoice.DefaultProduct;
+        /// <summary>"" = langue de Windows.</summary>
+        [DataMember] public string OfficeLanguage { get; set; } = OfficeChoice.AutoLanguage;
+        // Nullable : le désérialiseur n'exécute pas les initialiseurs, une configuration plus ancienne doit donner true
+        [DataMember(Name = "OpenResultPage")] private bool? _openResultPage;
+        public bool OpenResultPage { get => _openResultPage ?? true; set => _openResultPage = value; }
 
         public bool Has(string step) => Steps.Contains(step);
 
@@ -88,6 +103,15 @@ namespace RoboConfigurator.Core
                 config.Steps = StepNames.All.Where(s => (config.Steps ?? new string[0]).Contains(s)).ToArray();
                 // Absent des configurations antérieures à la v2.6.0
                 config.NiniteApps = config.NiniteApps == null ? Core.NiniteApps.Default.ToArray() : Core.NiniteApps.Normalize(config.NiniteApps);
+                // Absent des configurations antérieures à la v2.8.0
+                var pins = Core.TaskbarPins.Normalize(config.TaskbarPins);
+                config.TaskbarPins = pins.Length > 0 ? pins : Core.TaskbarPins.Default.ToArray();
+                config.TaskbarAlignment = TaskbarLook.Normalize(TaskbarLook.Alignments, config.TaskbarAlignment);
+                config.TaskbarSearch = TaskbarLook.Normalize(TaskbarLook.SearchModes, config.TaskbarSearch);
+                config.TaskbarTaskView = TaskbarLook.Normalize(TaskbarLook.ShowHide, config.TaskbarTaskView);
+                config.TaskbarWidgets = TaskbarLook.Normalize(TaskbarLook.ShowHide, config.TaskbarWidgets);
+                config.OfficeProduct = OfficeChoice.NormalizeProduct(config.OfficeProduct);
+                config.OfficeLanguage = OfficeChoice.NormalizeLanguage(config.OfficeLanguage) ?? OfficeChoice.AutoLanguage;
                 return config;
             }
         }
@@ -188,6 +212,7 @@ namespace RoboConfigurator.Core
         public bool ForceCleanUp { get; private set; }
         public string Edition { get; private set; } = Editions.Keep;
         public string[] Apps { get; private set; } = NiniteApps.Default.ToArray();
+        public string[] Pins { get; private set; } = TaskbarPins.Default.ToArray();
         /// <summary>-SimulateFail : étape -> façon d'échouer (fail, download, restart, notdone), en mode simulation seulement.</summary>
         public Dictionary<string, string> SimulateFail { get; } = new Dictionary<string, string>();
         public List<string> Errors { get; } = new List<string>();
@@ -216,6 +241,14 @@ namespace RoboConfigurator.Core
                             o.Errors.Add(Lang.T($"Unknown app for -Apps: “{unknown}”. Use the app identifiers of ninite.com (7zip, chrome, vlc...)",
                                                 $"Appli inconnue pour -Apps : « {unknown} ». Utiliser les identifiants de ninite.com (7zip, chrome, vlc...)"));
                         o.Apps = NiniteApps.Normalize(apps);
+                        break;
+                    case "pins":
+                        var pins = Next().Split(',').Select(s => s.Trim()).Where(s => s.Length > 0).ToList();
+                        foreach (var unknown in pins.Where(s => TaskbarPins.Find(s) == null))
+                            o.Errors.Add(Lang.T($"Unknown pin for -Pins: “{unknown}”. Possible values: {string.Join(", ", TaskbarPins.All.Select(p => p.Id))}",
+                                                $"Épingle inconnue pour -Pins : « {unknown} ». Valeurs possibles : {string.Join(", ", TaskbarPins.All.Select(p => p.Id))}"));
+                        if (TaskbarPins.Normalize(pins).Length > 0) o.Pins = TaskbarPins.Normalize(pins);
+                        else o.Errors.Add(Lang.T("-Pins needs at least one known pin: the default pins are kept", "-Pins demande au moins une épingle connue : les épingles par défaut sont gardées"));
                         break;
                     case "alltweaks": o.AllTweaks = true; break;
                     case "windowskey":
