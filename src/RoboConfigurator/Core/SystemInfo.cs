@@ -254,7 +254,7 @@ namespace RoboConfigurator.Core
         }
 
         /// <summary>Crée un raccourci .lnk par WScript.Shell ; lève une exception en cas d'échec.</summary>
-        public static void CreateShortcut(string lnk, string target, string workingDirectory, string description)
+        public static void CreateShortcut(string lnk, string target, string workingDirectory, string description, string arguments = null, string iconLocation = null)
         {
             object shell = null, shortcut = null;
             try
@@ -267,6 +267,8 @@ namespace RoboConfigurator.Core
                 SetValue("TargetPath", target);
                 SetValue("WorkingDirectory", workingDirectory);
                 SetValue("Description", description);
+                if (arguments != null) SetValue("Arguments", arguments);
+                if (iconLocation != null) SetValue("IconLocation", iconLocation);
                 shortcut.GetType().InvokeMember("Save", System.Reflection.BindingFlags.InvokeMethod, null, shortcut, null);
             }
             finally

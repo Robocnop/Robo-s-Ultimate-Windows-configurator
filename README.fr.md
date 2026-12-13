@@ -28,7 +28,7 @@
 <table>
 <tr>
 <td width="40%">
-<video src="https://github.com/user-attachments/assets/f2382c9c-20b5-4c00-b2ea-1323cf88c08c" controls muted></video>
+<video src="https://github.com/user-attachments/assets/23e39faa-5ba2-4ee0-ae71-06377179424b" controls muted></video>
 </td>
 <td>
 
@@ -41,6 +41,9 @@
 - **Barre des tâches** rangée comme vous le voulez : par défaut Explorateur, Firefox, Invite de commandes,
   PowerShell, Paramètres, Panneau de configuration.
 - **BatteryHub** : niveau de batterie des souris, casques et manettes sans fil dans la barre des tâches.
+- **File Converter** : convertir et compresser images, audio, vidéo et documents depuis leur menu clic droit.
+- **Gestionnaire de fichiers** au choix : l'Explorateur de Windows, ou [RustyFiles](https://github.com/gelenmedya/rustyfiles)
+  à sa place (dossiers, Win+E, barre des tâches), l'Explorateur restant à portée de main. Changeable à tout moment.
 - **Office** installé depuis les serveurs officiels de Microsoft, dans la langue du PC, et **Windows activé** (clé
   fournie ou clé OEM du BIOS).
 - **Rapport du poste** sur le Bureau et **page de résultat** ouverte dans le navigateur, renommage du PC, nettoyage
@@ -76,8 +79,8 @@ régler depuis le menu de gauche :
   côté de PowerShell.
   Sous les épingles : alignement, recherche, bouton Affichage des tâches et widgets (chacun peut rester inchangé).
   **Ajouter un raccourci...** épingle n'importe quelle autre appli depuis son raccourci du menu Démarrer.
-- **Options** : tweaks CrapFixer (recommandés ou tous), clé et édition de Windows, version et langue d'Office, page de
-  résultat, redémarrage et nettoyage à la fin.
+- **Options** : tweaks CrapFixer (recommandés ou tous), gestionnaire de fichiers (Explorateur ou RustyFiles), clé et
+  édition de Windows, version et langue d'Office, page de résultat, redémarrage et nettoyage à la fin.
 
 **Exporter** / **Importer** (en bas à gauche) enregistrent ces réglages dans un fichier et les rechargent sur le PC
 suivant ; le nom du PC et la clé Windows ne sont jamais exportés.
@@ -111,8 +114,10 @@ Une fois lancée, la configuration se déroule seule jusqu'à la fin : seul Nini
 |---|---|---|
 | **Ninite** | Installe les applis choisies dans **Applications** (par défaut 7-Zip, Chrome, Firefox, Foxit Reader et Notepad++) | Oui, cliquer sur **Close** à la fin |
 | **BatteryHub** | Installe [BatteryHub](https://github.com/imacnop/Wireless-Device-Battery-Monitor) pour le compte connecté (installation silencieuse, SHA-256 vérifié) et le lance avec Windows : niveau de batterie des souris, casques, claviers et manettes sans fil dans la barre des tâches. Passée s'il est déjà installé (il se met à jour tout seul) | Entièrement |
+| **File Converter** | Installe [File Converter](https://github.com/Tichau/FileConverter) pour tous les comptes (MSI officiel, signature et SHA-256 vérifiés, Windows 64 bits, demande .NET Framework 4.8) : convertir et compresser les fichiers depuis leur menu clic droit. Passée s'il est déjà installé | Entièrement |
 | **CrapFixer** | Applique les tweaks recommandés et le thème sombre, supprime les applis inutiles (Candy Crush, Skype, Bing News...) | Entièrement |
 | **Edge** | Désinstalle Edge avec son désinstalleur officiel (lancé par un processus renommé pour passer le blocage de Windows 11 24H2), WebView2 conservé | Entièrement |
+| **Gestionnaire de fichiers** | Selon le choix fait dans **Options**. **RustyFiles** (Windows 11) : l'installe pour le compte connecté (installateur officiel, SHA-256 vérifié ; passé s'il est déjà installé, il se met à jour tout seul), en fait le gestionnaire de fichiers (dossiers, Win+E, fenêtres de l'Explorateur ouvertes par les autres programmes), le lance avec Windows et le met à la place de l'Explorateur dans la barre des tâches ; **Explorateur de fichiers (classique)** est ajouté au menu Démarrer. **Explorateur** : rend tout cela à l'Explorateur si RustyFiles était en place (RustyFiles reste installé) | Entièrement |
 | **Barre des tâches** | Épingle ce qui est choisi dans **Barre des tâches**, dans cet ordre (par défaut Explorateur, Firefox, Invite de commandes, PowerShell, Paramètres, Panneau de configuration ; les épingles de Windows sont retirées). Appliqué tout de suite à la session en cours (les anciennes épingles sont sauvegardées), et pour chaque compte à l'ouverture de session | Entièrement |
 | **Office** | Télécharge l'installateur Click-to-Run officiel de Microsoft (liens recensés par [massgrave.dev](https://massgrave.dev/office_c2r_links), signature Microsoft vérifiée) : Microsoft 365 Apps par défaut, ou Office 2024 / 2021, dans la langue de Windows (ou celle choisie), en 64 bits sur un Windows 64 bits. Attend ensuite la fin de l'installation | Entièrement |
 | **Activation** | Peut d'abord passer Windows Famille en Pro (redémarrage, puis relancer l'application). Si Windows n'est pas activé : installe la clé fournie, sinon la clé OEM enregistrée dans le BIOS (PC de marque) | Oui |
@@ -120,6 +125,25 @@ Une fois lancée, la configuration se déroule seule jusqu'à la fin : seul Nini
 Pour CrapFixer, l'application lit directement ses fichiers `Wintweak2.ini` et `Winappx.ini` et applique les
 entrées cochées par défaut dans l'appli. Mettre à jour l'archive CrapFixer sur le Nextcloud suffit donc pour
 mettre à jour les tweaks.
+
+### Changer de gestionnaire de fichiers
+
+Avec RustyFiles, l'Explorateur de Windows reste disponible : **Explorateur de fichiers (classique)** dans le menu
+Démarrer l'ouvre sur « Ce PC » (ou `explorer.exe ::{20D04FE0-3AEA-1069-A2D8-08002B30309D}`).
+
+Pour passer de l'un à l'autre à tout moment, relancer l'application, ne garder que l'étape **Gestionnaire de
+fichiers**, choisir dans **Options**, puis **Démarrer** (désactiver **Redémarrer à la fin**, inutile ici). Ou en une
+ligne :
+
+```bat
+RoboConfigurator.exe -FileManager rustyfiles -Skip Ninite,BatteryHub,FileConverter,CrapFixer,Edge,Taskbar,Office,Activation
+RoboConfigurator.exe -FileManager explorer -Skip Ninite,BatteryHub,FileConverter,CrapFixer,Edge,Taskbar,Office,Activation
+```
+
+L'épingle change elle aussi si la barre des tâches a été posée par l'application (elle est alors verrouillée) ;
+sinon, épingler RustyFiles depuis le menu Démarrer. Le choix vaut pour le compte qui lance l'application.
+Sans `-FileManager`, l'application propose le gestionnaire déjà en place : un lancement avec les réglages par
+défaut ne le change pas.
 
 ### À la fin
 
@@ -159,7 +183,8 @@ L'application, son journal et le rapport du poste sont en **français** quand Wi
 Les options pré-remplissent la configuration (depuis une invite de commandes ou un raccourci) :
 
 ```bat
-RoboConfigurator.exe -Skip Office,Activation   :: désactiver des étapes (Ninite, BatteryHub, CrapFixer, Edge, Taskbar, Office, Activation)
+RoboConfigurator.exe -Skip Office,Activation   :: désactiver des étapes (Ninite, BatteryHub, FileConverter, CrapFixer, Edge, FileManager, Taskbar, Office, Activation)
+RoboConfigurator.exe -FileManager rustyfiles   :: gestionnaire de fichiers (explorer ou rustyfiles ; par défaut celui déjà en place)
 RoboConfigurator.exe -Apps 7zip,chrome,vlc     :: applis installées par Ninite (identifiants de ninite.com)
 RoboConfigurator.exe -Pins explorer,firefox,cmd,powershell   :: épingles de la barre des tâches, de gauche à droite (explorer, firefox, chrome, notepadplusplus, cmd, powershell, terminal, settings, controlpanel)
 RoboConfigurator.exe -AllTweaks                :: sélectionner TOUS les tweaks CrapFixer, pas seulement les recommandés

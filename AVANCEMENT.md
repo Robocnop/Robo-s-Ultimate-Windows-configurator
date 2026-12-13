@@ -1,6 +1,6 @@
 # État d'avancement
 
-Dernière mise à jour : 28/11/2026. Dernière version publiée : [v2.7.0](https://github.com/Robocnop/Robo-s-Ultimate-Windows-configurator/releases/tag/v2.7.0) ; dernière version du script PowerShell : [v1.3.0](https://github.com/Robocnop/Robo-s-Ultimate-Windows-configurator/releases/tag/v1.3.0).
+Dernière mise à jour : 13/12/2026. Dernière version publiée : [v2.7.0](https://github.com/Robocnop/Robo-s-Ultimate-Windows-configurator/releases/tag/v2.7.0) ; dernière version du script PowerShell : [v1.3.0](https://github.com/Robocnop/Robo-s-Ultimate-Windows-configurator/releases/tag/v1.3.0).
 
 ## État des étapes
 
@@ -11,6 +11,8 @@ Dernière mise à jour : 28/11/2026. Dernière version publiée : [v2.7.0](https
 | CrapFixer | ✅ Fonctionne | Oui (v1.0.0) | 47 tweaks recommandés (46 sur Win10) + thème sombre, 13 applis supprimées |
 | Edge | ❌ Bloqué en v2.4.0 | Oui (PC réel, v2.4.0) | Code 532 sur Edge 155, même depuis les Paramètres. Contournement dans la v2.5.0, à valider |
 | BatteryHub | ⚠️ À valider | Non | v2.8.0 : installateur v1.5.1 (SHA-256 vérifié) en silencieux pour le compte qui lance l'application (lancée avec les identifiants d'un autre administrateur, c'est ce compte-là : l'avertissement « Compte différent » le signale), démarrage avec Windows. Passée s'il est déjà installé |
+| File Converter | ✅ Fonctionne en sandbox | Oui (Windows Sandbox, v2.9.0) | MSI v2.2 signé, SHA-256 vérifié, installé en silence pour tous les comptes |
+| Gestionnaire de fichiers | ✅ Fonctionne en sandbox | Oui (Windows Sandbox, v2.9.0) | Explorateur ou RustyFiles 1.2.1 (SHA-256 vérifié), aller-retour testé avec `tests\sandbox-filemanager.ps1`. Reste à voir sur un vrai PC : démarrage sans droits admin et épingle après redémarrage |
 | Barre des tâches | ⚠️ À valider | Non | Stratégie « Disposition de l'écran de démarrage » (`C:\ProgramData\RoboConfigurator\BarreDesTaches.xml`). Épingles au choix depuis la v2.8.0 (par défaut Explorateur, Firefox, Invite de commandes, PowerShell, Paramètres, Panneau de configuration), plus alignement, recherche, Affichage des tâches et widgets. Testé sur PC réel en v2.4.0 (sans Paramètres ni Panneau de configuration) : OK, mais Terminal absent des épingles relevées |
 | Office | ⚠️ À valider | Interrompu | v2.8.0 : installateur officiel de Microsoft (c2rsetup.officeapps.live.com) dans la langue du PC, signature vérifiée sur x64 et x86. La VM avait planté pendant l'installation (voir plus bas) |
 | Activation | ⚠️ À valider | Non atteint | Clé fournie, sinon clé OEM du BIOS. Lecture de la clé OEM testée (absente sur un PC monté) |
@@ -105,6 +107,20 @@ Vérifié ici, sur le PC de développement : compilation, 121 tests, test de fum
 - **Tests** : 146 tests unitaires. `tests\sandbox.ps1` lance le vrai exe dans Windows Sandbox.
 
 Vérifié ici : compilation, 146 tests, passage complet en `-Simulation` piloté par UI Automation (pages Barre des tâches et Options, déroulement, page de résultat générée et ouverte), lien et SHA-256 de BatteryHub, liens et signatures d'Office (fr-fr x64, de-de x86). **Pas encore testé en vrai** (Windows Sandbox désactivé sur le PC de développement) : installation de BatteryHub, épingles et réglages de la barre des tâches, installation d'Office depuis Microsoft, ouverture de la page après redémarrage.
+
+## v2.9.0 : gestionnaire de fichiers (RustyFiles), File Converter
+
+- **File Converter** : nouvelle étape (après BatteryHub, activée par défaut) qui installe [File Converter](https://github.com/Tichau/FileConverter) v2.2 pour tous les comptes : MSI officiel, signature (« Open Source Developer, Allard Adrien ») et SHA-256 vérifiés, `msiexec /qn`. Passée s'il est déjà installé (il propose lui-même ses mises à jour). Windows 64 bits seulement ; sans .NET Framework 4.8 (Windows 10 avant 1903), l'étape est « non faite » et réessayée au lancement suivant. Une autre installation en cours (code 1618) la fait aussi réessayer.
+
+- **Gestionnaire de fichiers** : nouvelle étape (avant Barre des tâches) et choix dans les Options : l'Explorateur de Windows, ou [RustyFiles](https://github.com/gelenmedya/rustyfiles) à sa place (Windows 11 uniquement). Option `-FileManager explorer|rustyfiles`.
+  - RustyFiles : installateur Velopack v1.2.1 (non signé : SHA-256 figé dans l'exe, x64 et ARM64), installé en silence pour le compte de la session ; il se met ensuite à jour tout seul. L'étape écrit les mêmes clés que son réglage « Définir comme gestionnaire de fichiers par défaut » (`HKCU\Software\Classes\Folder\shell\open|explore`, le CLSID de Win+E), active dans `settings.toml` la récupération des fenêtres de l'Explorateur et l'arrière-plan, le démarre avec Windows (`Run\rustyfiles --background`, comme lui) et le lance tout de suite avec les droits de la session. Un autre programme qui ouvre déjà les dossiers (`Directory\shell`) est laissé en place, avec un avertissement.
+  - L'Explorateur reste accessible : raccourci **Explorateur de fichiers (classique)** dans le menu Démarrer (`explorer.exe ::{20D04FE0-…}`, « Ce PC » : RustyFiles ne récupère pas cette fenêtre).
+  - Barre des tâches : l'épingle de l'Explorateur représente le gestionnaire choisi. Relancée seule, l'étape remplace cette épingle dans la disposition déjà posée (verrouillée par la stratégie), sans toucher aux autres ni à leur ordre ; les épingles d'avant sont sauvegardées dans `Sauvegarde-avant-gestionnaire-de-fichiers`.
+  - Retour à l'Explorateur : seules les clés qui lancent RustyFiles sont retirées (et un `Directory\shell` qu'il aurait remplacé est remis), la récupération est désactivée, le démarrage avec Windows et sa tâche planifiée retirés, le raccourci classique supprimé. RustyFiles reste installé.
+  - Sans `-FileManager`, le choix proposé est le gestionnaire déjà en place : un lancement avec les réglages par défaut ne le change pas. La ligne de `etapes-terminees.txt` porte le choix (`FileManager:rustyfiles`) : changer d'avis refait l'étape.
+- **Tests** : 167 tests unitaires (registre testé dans une clé à part, jamais `Software\Classes`). `tests\sandbox-filemanager.ps1` lance le vrai exe trois fois dans Windows Sandbox (RustyFiles + barre des tâches, retour à l'Explorateur, de nouveau RustyFiles), clique Démarrer par UI Automation et relève le registre, les réglages, les épingles et ce qui s'ouvre vraiment.
+
+Vérifié dans Windows Sandbox (Windows 11 24H2) : installation et SHA-256, clés, réglages, démarrage, épingle en première position, `explorer.exe C:\Windows` ouvert dans RustyFiles puis dans l'Explorateur après le retour, raccourci classique ouvrant « Ce PC » dans l'Explorateur, aller-retour complet. **Pas vérifiable dans la sandbox** : le démarrage de RustyFiles sans droits d'administrateur (l'explorateur de la sandbox est lui-même élevé) et l'épingle après un vrai redémarrage.
 
 ## Problèmes connus
 

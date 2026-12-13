@@ -14,6 +14,8 @@
   .h2 { font-size: 88px; font-weight: 800; letter-spacing: -2px; line-height: 1.02; }
   .grad { background: linear-gradient(92deg, #d946ef 0%, #8b5cf6 45%, #4cc2ff 100%);
           -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .rust { background: linear-gradient(92deg, #ffb347 0%, #ff6a1a 55%, #ff3d6e 100%);
+          -webkit-background-clip: text; background-clip: text; color: transparent; }
   .chore { left: 110px; width: 860px; height: 100px; border-radius: 22px; display: flex; align-items: center;
            gap: 28px; padding: 0 34px; font-size: 44px; font-weight: 600;
            background: rgba(255,255,255,.82); border: 2px solid rgba(15,27,45,.08);
@@ -30,42 +32,49 @@
   #winhead .s { font-size: 24px; margin-top: 4px; }
   #track { position: absolute; left: 40px; right: 40px; top: 200px; height: 5px; border-radius: 3px; }
   #bar { height: 5px; border-radius: 3px; width: 0; }
-  #rows { position: absolute; left: 40px; right: 40px; top: 232px; }
-  .row { position: relative; height: 104px; margin-bottom: 12px; border-radius: 10px; display: flex; align-items: center;
+  #rows { position: absolute; left: 40px; right: 40px; top: 226px; }
+  .row { position: relative; height: 94px; margin-bottom: 9px; border-radius: 10px; display: flex; align-items: center;
          padding: 0 26px; gap: 22px; }
   .row .gl { width: 40px; height: 40px; flex: none; }
   .row .st { width: 38px; height: 38px; flex: none; }
-  .row .nm { font-size: 31px; font-weight: 500; display: flex; align-items: center; gap: 14px; }
+  .row .nm { font-size: 30px; font-weight: 500; display: flex; align-items: center; gap: 14px; white-space: nowrap; }
   .row .dt { font-size: 22px; margin-top: 2px; white-space: nowrap; }
   .row .rs { margin-left: auto; font-size: 25px; white-space: nowrap; }
   .tag { font-size: 18px; font-weight: 700; padding: 3px 12px; border-radius: 999px; letter-spacing: .5px; }
   .chip { font-size: 40px; font-weight: 700; padding: 16px 28px; border-radius: 999px; white-space: nowrap; }
-  /* Page Barre des tâches (v2.8) */
-  #apps { left: 50px; width: 980px; top: 690px; height: 690px; border-radius: 16px; overflow: hidden;
+  /* Page Options (v2.9) : carte Gestionnaire de fichiers */
+  #opts { left: 50px; width: 980px; top: 690px; height: 620px; border-radius: 16px; overflow: hidden;
           background: #202020; box-shadow: 0 40px 120px rgba(0,0,0,.45), 0 0 0 1.5px rgba(128,128,128,.25); }
-  #appsnav { position: absolute; left: 0; top: 0; bottom: 0; width: 222px; padding: 34px 10px; background: #1c1c1c; }
+  #optsnav { position: absolute; left: 0; top: 0; bottom: 0; width: 222px; padding: 34px 10px; background: #1c1c1c; }
   .nav { height: 56px; border-radius: 8px; display: flex; align-items: center; padding: 0 16px;
          font-size: 21px; color: #f2f2f2; position: relative; white-space: nowrap; }
   .nav.on { background: rgba(255,255,255,.07); }
   .nav.on::before { content: ''; position: absolute; left: 0; top: 17px; width: 4px; height: 22px; border-radius: 2px; background: #60cdff; }
-  #appshead { position: absolute; left: 250px; top: 28px; right: 28px; color: #fff; }
-  #appshead .t { font-size: 40px; font-weight: 600; }
-  #appshead .c { font-size: 20px; color: #c5c5c5; margin-top: 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .pin { position: absolute; left: 250px; right: 24px; height: 78px; border-radius: 10px; background: #2b2b2b;
-         border: 1.5px solid #383838; display: flex; align-items: center; gap: 16px; padding: 0 16px; color: #fff; }
-  .pin .nm { font-size: 24px; font-weight: 600; }
-  .pin .hn { font-size: 18px; color: #c5c5c5; margin-top: 1px; }
-  .pin .ar { margin-left: auto; display: flex; gap: 8px; }
-  .pin .ar div { width: 46px; height: 40px; border-radius: 6px; background: #3a3a3a; border: 1px solid #454545;
-                 display: flex; align-items: center; justify-content: center; }
-  .cb { width: 26px; height: 26px; border-radius: 6px; border: 2.5px solid #9a9a9a; flex: none; position: relative; }
-  .cb.on { background: #60cdff; border-color: #60cdff; }
-  .cb svg { position: absolute; inset: 2px; }
-  #tb { left: 120px; width: 840px; top: 1418px; height: 96px; border-radius: 18px; background: rgba(28,28,28,.92);
+  #optshead { position: absolute; left: 250px; top: 28px; right: 28px; color: #fff; }
+  #optshead .t { font-size: 40px; font-weight: 600; }
+  #optshead .c { font-size: 20px; color: #c5c5c5; margin-top: 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .card { position: absolute; left: 250px; right: 24px; border-radius: 10px; background: #2b2b2b; border: 1.5px solid #383838;
+          display: flex; align-items: center; gap: 20px; padding: 0 20px; color: #fff; }
+  .card .ic { width: 34px; height: 34px; flex: none; color: #e6e6e6; }
+  .card .tt { font-size: 24px; font-weight: 600; }
+  .card .hn { font-size: 17px; color: #c5c5c5; margin-top: 3px; line-height: 1.3; }
+  .combo { margin-left: auto; flex: none; width: 250px; height: 52px; border-radius: 6px; background: #383838; border: 1px solid #454545;
+           display: flex; align-items: center; justify-content: space-between; padding: 0 16px; font-size: 21px; white-space: nowrap; }
+  #ddlist { position: absolute; width: 250px; border-radius: 8px; background: #2c2c2c; border: 1px solid #4a4a4a; padding: 6px;
+            box-shadow: 0 18px 50px rgba(0,0,0,.55); color: #fff; font-size: 21px; }
+  #ddlist div { height: 48px; border-radius: 5px; display: flex; align-items: center; padding: 0 14px; position: relative; white-space: nowrap; }
+  #tb { left: 120px; width: 840px; top: 1350px; height: 96px; border-radius: 18px; background: rgba(28,28,28,.92);
         border: 1.5px solid rgba(255,255,255,.12); box-shadow: 0 24px 70px rgba(0,0,0,.45); }
   .tbi { position: absolute; top: 14px; width: 68px; height: 68px; border-radius: 10px; display: flex;
          align-items: center; justify-content: center; }
   .tbi img, .tbi svg { width: 50px; height: 50px; }
+  /* Scène 5 : File Converter */
+  .file { width: 220px; text-align: center; color: #f2f6fb; font-size: 30px; font-weight: 600; }
+  .menu { position: absolute; border-radius: 10px; background: #2c2c2c; border: 1px solid #4a4a4a; padding: 8px;
+          box-shadow: 0 24px 60px rgba(0,0,0,.6); color: #f2f2f2; font-size: 27px; }
+  .menu .it { height: 58px; border-radius: 6px; display: flex; align-items: center; gap: 16px; padding: 0 18px; white-space: nowrap; }
+  .menu .it img { width: 32px; height: 32px; }
+  .menu .sep { height: 1px; background: #444; margin: 6px 8px; }
 </style>
 </head>
 <body>
@@ -107,31 +116,51 @@
   </div>
   <div id="chips" class="abs" style="left:30px;width:1020px;top:1440px;display:flex;flex-wrap:wrap;justify-content:center;gap:18px"></div>
 
-  <!-- Scène 4 : la page Barre des tâches (v2.8) -->
-  <div id="s4new" class="abs" style="left:240px;width:600px;top:320px;text-align:center">
+  <!-- Scène 4 : le gestionnaire de fichiers (page Options, v2.9) -->
+  <div id="s4new" class="abs" style="left:190px;width:700px;top:300px;text-align:center">
     <span style="display:inline-block;font-size:38px;font-weight:800;padding:14px 34px;border-radius:999px;background:rgba(76,194,255,.16);color:#4cc2ff;border:2px solid rgba(76,194,255,.5)" data-t="newPill"></span>
   </div>
-  <div id="s4h" class="abs center h1" style="top:455px;color:#f2f6fb" data-t="pinsTitle"></div>
-  <div id="apps" class="abs">
-    <div id="appsnav"></div>
-    <div id="appshead"><div class="t" data-t="pinsPage"></div><div class="c" id="appscount"></div></div>
-    <div id="pinrows"></div>
+  <div id="s4h" class="abs center h1" style="top:430px;color:#f2f6fb" data-t="fmTitle"></div>
+  <div id="opts" class="abs">
+    <div id="optsnav"></div>
+    <div id="optshead"><div class="t">Options</div><div class="c" data-t="optsSub"></div></div>
+    <div id="cardcf" class="card" style="top:150px;height:96px">
+      <div class="ic"></div><div><div class="tt" data-t="cfCard"></div><div class="hn" data-t="cfHint"></div></div>
+      <div class="combo"><span data-t="cfValue"></span><span>⌄</span></div>
+    </div>
+    <div id="cardfm" class="card" style="top:262px;height:150px">
+      <div class="ic"></div><div style="min-width:0"><div class="tt" data-t="fmCard"></div><div class="hn" data-t="fmHint"></div></div>
+      <div class="combo" id="fmcombo"><span id="fmval"></span><span>⌄</span></div>
+    </div>
+    <div id="cardkey" class="card" style="top:428px;height:96px">
+      <div class="ic"></div><div><div class="tt" data-t="keyCard"></div><div class="hn" data-t="keyHint"></div></div>
+      <div class="combo" style="color:#8d8d8d;font-family:'Cascadia Mono',Consolas,monospace;font-size:17px">XXXXX-XXXXX-XXXXX-…</div>
+    </div>
+    <div id="ddlist"><div id="dd0"></div><div id="dd1"></div></div>
   </div>
   <div id="tb" class="abs"></div>
-  <div id="s4c" class="abs center" style="top:1565px;font-size:40px;font-weight:600;color:#c7d3e3;line-height:1.3" data-t="pinsCaption"></div>
+  <div id="s4c" class="abs center" style="top:1500px;font-size:40px;font-weight:600;color:#c7d3e3;line-height:1.3" data-t="fmCaption"></div>
 
-  <!-- Scène 5 -->
-  <div id="s5pill" class="abs" style="left:40px;width:1000px;top:330px;text-align:center">
+  <!-- Scène 5 : File Converter -->
+  <div id="s5h" class="abs center h1" style="top:520px;color:#f2f6fb" data-t="fcTitle"></div>
+  <div id="fheic" class="abs file" style="left:170px;top:880px"></div>
+  <div id="fpng" class="abs file" style="left:690px;top:880px"></div>
+  <div id="farrow" class="abs" style="left:450px;top:950px;width:180px;height:80px"></div>
+  <div id="menu1" class="menu" style="left:300px;top:1140px;width:430px"></div>
+  <div id="menu2" class="menu" style="left:715px;top:1256px;width:250px"></div>
+
+  <!-- Scène 6 : outro -->
+  <div id="s6pill" class="abs" style="left:40px;width:1000px;top:330px;text-align:center">
     <span style="display:inline-block;font-size:34px;font-weight:700;padding:12px 30px;border-radius:999px;background:rgba(76,194,255,.14);color:#4cc2ff;border:2px solid rgba(76,194,255,.45)" data-t="outroPill"></span>
   </div>
-  <div id="s5title" class="abs center" style="top:470px;font-size:110px;font-weight:800;letter-spacing:-3px;line-height:1"><span class="grad">Robo's<br>Ultimate<br>Windows<br>Configurator</span></div>
-  <div id="s5btn" class="abs" style="left:150px;width:780px;top:990px;height:118px;border-radius:999px;display:flex;align-items:center;justify-content:center;gap:22px;background:#0078d4;color:#fff;font-size:50px;font-weight:700;box-shadow:0 20px 60px rgba(0,120,212,.45)">
+  <div id="s6title" class="abs center" style="top:470px;font-size:110px;font-weight:800;letter-spacing:-3px;line-height:1"><span class="grad">Robo's<br>Ultimate<br>Windows<br>Configurator</span></div>
+  <div id="s6btn" class="abs" style="left:150px;width:780px;top:990px;height:118px;border-radius:999px;display:flex;align-items:center;justify-content:center;gap:22px;background:#0078d4;color:#fff;font-size:50px;font-weight:700;box-shadow:0 20px 60px rgba(0,120,212,.45)">
     <img width="64" height="64" src="logos/roboconfig.png" alt="" style="border-radius:14px;box-shadow:0 0 0 3px rgba(255,255,255,.85)">
     RoboConfigurator.exe
   </div>
-  <div id="s5os" class="abs center" style="top:1150px;font-size:42px;font-weight:600;color:#c7d3e3" data-t="outroOs"></div>
-  <div id="s5lang" class="abs center" style="top:1218px;font-size:34px;font-weight:600;color:#4cc2ff">English · Français</div>
-  <div id="s5gh" class="abs center" style="top:1320px;color:#f2f6fb">
+  <div id="s6os" class="abs center" style="top:1150px;font-size:42px;font-weight:600;color:#c7d3e3" data-t="outroOs"></div>
+  <div id="s6lang" class="abs center" style="top:1218px;font-size:34px;font-weight:600;color:#4cc2ff">English · Français</div>
+  <div id="s6gh" class="abs center" style="top:1320px;color:#f2f6fb">
     <div style="font-family:'Cascadia Mono',Consolas,monospace;font-size:46px;font-weight:700">github.com/Robocnop</div>
     <div style="font-family:'Cascadia Mono',Consolas,monospace;font-size:29px;color:#8fa3bd;margin-top:10px">Robo-s-Ultimate-Windows-configurator</div>
   </div>
@@ -143,7 +172,8 @@
 </div>
 
 <script>
-const DURATION = 24.3;
+const OUTRO = 22.35;
+const DURATION = 25.95;
 // Langue : video.html?lang=fr pour la version française (anglais par défaut)
 const LANG = new URLSearchParams(location.search).get('lang') === 'fr' ? 'fr' : 'en';
 document.documentElement.lang = LANG;
@@ -156,22 +186,27 @@ const S = {
     steps: [
       ['Ninite', 'Installing Chrome, Firefox, VLC, Discord...', 'Done'],
       ['BatteryHub (wireless batteries)', 'Installing BatteryHub 1.5.1...', 'Starts with Windows'],
+      ['File Converter', 'Installing File Converter 2.2...', 'Right-click any file'],
       ['CrapFixer', null, 'Done'],
       ['Uninstall Microsoft Edge', 'Official uninstaller...', 'Uninstalled, WebView2 kept'],
-      ['Taskbar', 'Command Prompt next to PowerShell...', 'Pinned at next sign-in'],
+      ['File manager', 'Installing RustyFiles 1.2.1...', 'Folders and Win+E in RustyFiles'],
+      ['Taskbar', 'RustyFiles in File Explorer’s place...', 'Pinned at next sign-in'],
       ['Microsoft Office', 'Microsoft 365 · English · 64-bit...', 'Installed from Microsoft'],
       ['Windows activation', 'Checking...', 'Windows is activated'],
-      ['Result page', '...', 'Opens after the restart'],
     ],
     tweak: 'Tweak', removed: 'App removed: ',
-    chips: ['BatteryHub', 'dark theme', 'Edge gone', 'Office in your language'],
-    newPill: 'New · v2.8', pinsTitle: 'Your taskbar.<br><span class="grad">In your order.</span>',
-    nav: ['PC', 'Applications', 'Taskbar', 'Options'], pinsPage: 'Taskbar',
-    count: (n, names) => `${n} pin(s), from left to right: ${names}`,
-    pins: { explorer: ['File Explorer', 'Built into Windows'], firefox: ['Firefox', 'Installed'], powershell: ['Windows PowerShell', 'Installed'],
-            settings: ['Settings', 'Built into Windows'], controlpanel: ['Control Panel', 'Installed'], cmd: ['Command Prompt', 'Installed'] },
-    pinsCaption: 'Command Prompt, right next to PowerShell.<br>Check it, move it, done.',
-    outroPill: 'v2.8 · BatteryHub · Office in your language',
+    chips: ['File Converter', 'dark theme', 'Edge gone', 'RustyFiles'],
+    newPill: 'New · v2.9', fmTitle: 'Your file manager.<br><span class="rust">Your call.</span>',
+    nav: ['PC', 'Applications', 'Taskbar', 'Options'], optsSub: 'Settings used by the steps and at the end of the setup.',
+    cfCard: 'CrapFixer tweaks', cfHint: 'Dark theme is always applied.', cfValue: 'Recommended',
+    fmCard: 'File manager', fmHint: 'Used by the File manager step, for this account. RustyFiles (Windows 11 only) opens folders and Win+E and replaces File Explorer on the taskbar.',
+    fmOptions: ['File Explorer (Windows)', 'RustyFiles'],
+    keyCard: 'Windows product key', keyHint: 'Only installed if Windows is not activated.',
+    fmCaption: 'Folders and Win+E open in RustyFiles.<br>Back to File Explorer anytime.',
+    fcTitle: 'And <span class="grad">File Converter</span>:<br>right-click, converted.',
+    heic: 'holiday.heic', png: 'holiday.png',
+    menu: ['Open', 'Edit', 'File Converter', 'Copy', 'Rename'], presets: ['To Png', 'To Webp', 'To Avif'],
+    outroPill: 'v2.9 · RustyFiles · File Converter',
     outroOs: 'Windows 10 &amp; 11 · one exe, nothing to install',
   },
   fr: {
@@ -182,22 +217,27 @@ const S = {
     steps: [
       ['Ninite', 'Installation de Chrome, Firefox, VLC, Discord...', 'Terminée'],
       ['BatteryHub (batteries sans fil)', 'Installation de BatteryHub 1.5.1...', 'Démarre avec Windows'],
+      ['File Converter', 'Installation de File Converter 2.2...', 'Clic droit sur un fichier'],
       ['CrapFixer', null, 'Terminée'],
       ['Désinstaller Microsoft Edge', 'Désinstalleur officiel...', 'Désinstallé, WebView2 conservé'],
-      ['Barre des tâches', 'Invite de commandes à côté de PowerShell...', 'Épinglé à la prochaine session'],
+      ['Gestionnaire de fichiers', 'Installation de RustyFiles 1.2.1...', 'Dossiers et Win+E dans RustyFiles'],
+      ['Barre des tâches', 'RustyFiles à la place de l’Explorateur...', 'Épinglé à la prochaine session'],
       ['Microsoft Office', 'Microsoft 365 · français · 64 bits...', 'Installé depuis Microsoft'],
       ['Activation de Windows', 'Vérification...', 'Windows est activé'],
-      ['Page de résultat', '...', 'S\'ouvre après le redémarrage'],
     ],
     tweak: 'Réglage', removed: 'Appli supprimée : ',
-    chips: ['BatteryHub', 'thème sombre', 'Edge viré', 'Office en français'],
-    newPill: 'Nouveau · v2.8', pinsTitle: 'Ta barre des tâches.<br><span class="grad">Dans ton ordre.</span>',
-    nav: ['Poste', 'Applications', 'Barre des tâches', 'Options'], pinsPage: 'Barre des tâches',
-    count: (n, names) => `${n} épingle(s), de gauche à droite : ${names}`,
-    pins: { explorer: ['Explorateur de fichiers', 'Intégré à Windows'], firefox: ['Firefox', 'Installé'], powershell: ['Windows PowerShell', 'Installé'],
-            settings: ['Paramètres', 'Intégré à Windows'], controlpanel: ['Panneau de configuration', 'Installé'], cmd: ['Invite de commandes', 'Installé'] },
-    pinsCaption: 'L’invite de commandes, juste à côté de PowerShell.<br>Tu coches, tu ranges, c’est fait.',
-    outroPill: 'v2.8 · BatteryHub · Office dans ta langue',
+    chips: ['File Converter', 'thème sombre', 'Edge viré', 'RustyFiles'],
+    newPill: 'Nouveau · v2.9', fmTitle: 'Ton gestionnaire de fichiers.<br><span class="rust">Tu choisis.</span>',
+    nav: ['Poste', 'Applications', 'Barre des tâches', 'Options'], optsSub: 'Réglages utilisés par les étapes et à la fin de la configuration.',
+    cfCard: 'Tweaks CrapFixer', cfHint: 'Le thème sombre est toujours appliqué.', cfValue: 'Recommandés',
+    fmCard: 'Gestionnaire de fichiers', fmHint: 'Utilisé par l’étape Gestionnaire de fichiers, pour ce compte. RustyFiles (Windows 11 uniquement) ouvre les dossiers et Win+E et remplace l’Explorateur dans la barre des tâches.',
+    fmOptions: ['Explorateur (Windows)', 'RustyFiles'],
+    keyCard: 'Clé de produit Windows', keyHint: 'Installée seulement si Windows n’est pas activé.',
+    fmCaption: 'Dossiers et Win+E dans RustyFiles.<br>Retour à l’Explorateur quand tu veux.',
+    fcTitle: 'Et <span class="grad">File Converter</span> :<br>clic droit, c’est converti.',
+    heic: 'vacances.heic', png: 'vacances.png',
+    menu: ['Ouvrir', 'Modifier', 'File Converter', 'Copier', 'Renommer'], presets: ['To Png', 'To Webp', 'To Avif'],
+    outroPill: 'v2.9 · RustyFiles · File Converter',
     outroOs: 'Windows 10 &amp; 11 · un seul exe, rien à installer',
   },
 }[LANG];
@@ -209,7 +249,8 @@ const prog = (t, s, d) => clamp((t - s) / d);
 const eOut = x => 1 - Math.pow(1 - x, 3);
 const eInOut = x => x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
 const back = x => { const c1 = 1.5, c3 = c1 + 1; return 1 + c3 * Math.pow(x - 1, 3) + c1 * Math.pow(x - 1, 2); };
-const mix = (c1, c2, t) => `rgb(${c1.map((v, i) => Math.round(lerp(v, c2[i], t))).join(',')})`;
+const mixRgb = (c1, c2, t) => c1.map((v, i) => Math.round(lerp(v, c2[i], t)));
+const mix = (c1, c2, t) => `rgb(${mixRgb(c1, c2, t).join(',')})`;
 
 // Élément qui entre à `a` (durée da) et sort à `b` (durée db). dy = glissement vertical.
 function show(el, t, a, da, b, db, dy = 40, dx = 0, sc = 0) {
@@ -241,21 +282,23 @@ const G = 'fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="
 const GLYPH = {
   apps: `<svg viewBox="0 0 32 32" ${G}><rect x="5" y="5" width="9" height="9" rx="1.5"/><rect x="5" y="18" width="9" height="9" rx="1.5"/><rect x="18" y="18" width="9" height="9" rx="1.5"/><path d="M22.5 5v9M18 9.5h9"/></svg>`,
   battery: `<svg viewBox="0 0 32 32" ${G}><rect x="3" y="10" width="22" height="12" rx="2.5"/><path d="M28 14v4M8 14v4M12.5 14v4M17 14v4"/></svg>`,
+  swap: `<svg viewBox="0 0 32 32" ${G}><path d="M6 11h19M20 6l5 5-5 5"/><path d="M26 21H7M12 16l-5 5 5 5"/></svg>`,
   broom: `<svg viewBox="0 0 32 32" ${G}><path d="M26 5L15 16"/><path d="M15 16l-4-1-6 6 6 6 6-6-1-4z"/><path d="M9 23l3-3M12 25l2-2"/></svg>`,
   globe: `<svg viewBox="0 0 32 32" ${G}><circle cx="16" cy="16" r="11"/><path d="M5 16h22M16 5c-4 4-4 18 0 22M16 5c4 4 4 18 0 22"/></svg>`,
+  folder: `<svg viewBox="0 0 32 32" ${G}><path d="M4 9a2 2 0 0 1 2-2h7l3 3h10a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/></svg>`,
   pin: `<svg viewBox="0 0 32 32" ${G}><path d="M19 4l9 9-4 1-5 5 1 5-2 2-5-5-7 7M19 4l-1 4-5 5-5-1-2 2 5 5"/></svg>`,
   doc: `<svg viewBox="0 0 32 32" ${G}><path d="M8 4h11l6 6v18H8z"/><path d="M19 4v6h6"/></svg>`,
   shield: `<svg viewBox="0 0 32 32" ${G}><path d="M16 4l10 4v7c0 7-5 11-10 13C11 26 6 22 6 15V8z"/><path d="M12 16l3 3 5-6"/></svg>`,
-  rename: `<svg viewBox="0 0 32 32" ${G}><rect x="4" y="9" width="24" height="14" rx="2"/><path d="M16 5v22M13 5h6M13 27h6"/></svg>`,
-  report: `<svg viewBox="0 0 32 32" ${G}><path d="M8 4h11l6 6v18H8z"/><path d="M12 15h9M12 19h9M12 23h6"/></svg>`,
+  options: `<svg viewBox="0 0 32 32" ${G}><path d="M5 10h12M23 10h4M5 22h4M15 22h12"/><circle cx="20" cy="10" r="3"/><circle cx="12" cy="22" r="3"/></svg>`,
+  key: `<svg viewBox="0 0 32 32" ${G}><circle cx="11" cy="16" r="5"/><path d="M16 16h12M24 16v4M28 16v3"/></svg>`,
 };
 // [glyphe, nom, début, fin, détails en cours [t, texte] (null = CrapFixer), détail final, nouveau ?]
-const TIMES = [[7.95, 8.35], [8.35, 8.8], [8.8, 11.4], [11.4, 12.0], [12.0, 12.55], [12.55, 13.05], [13.05, 13.4], [13.4, 13.8]];
-const GLYPHS = ['apps', 'battery', 'broom', 'globe', 'pin', 'doc', 'shield', 'report'];
-const NEW = [false, true, false, false, true, true, false, true];   // nouveautés de la v2.8
+const TIMES = [[7.95, 8.3], [8.3, 8.65], [8.65, 9.05], [9.05, 11.35], [11.35, 11.85], [11.85, 12.45], [12.45, 12.9], [12.9, 13.4], [13.4, 13.8]];
+const GLYPHS = ['apps', 'battery', 'swap', 'broom', 'globe', 'folder', 'pin', 'doc', 'shield'];
+const NEW = [false, false, true, false, false, true, false, false, false];   // nouveautés de la v2.9
 const STEPS = S.steps.map(([name, running, final], i) =>
   [GLYPHS[i], name, TIMES[i][0], TIMES[i][1], running === null ? null : [[TIMES[i][0], running]], final, NEW[i]]);
-const TWEAKS = 47, CF_START = 8.8, CF_END = 10.95;
+const TWEAKS = 47, CF_START = 9.05, CF_END = 11.0;
 const DARK_TWEAK = 23;
 const tweakTime = n => lerp(CF_START + .1, CF_END, (n - 1) / (TWEAKS - 1));
 const T_DARK = tweakTime(DARK_TWEAK);
@@ -283,7 +326,7 @@ const rowEls = STEPS.map(([gl, name, , , , , isNew]) => {
   return d;
 });
 
-const CHIPS = [[S.chips[0], 8.8], [S.chips[1], T_DARK + .3], [S.chips[2], 12.0], [S.chips[3], 13.05]];
+const CHIPS = [[S.chips[0], 8.65], [S.chips[1], T_DARK + .3], [S.chips[2], 11.35], [S.chips[3], 11.85]];
 const chipEls = CHIPS.map(([txt]) => {
   const d = document.createElement('div');
   d.className = 'chip';
@@ -293,37 +336,49 @@ const chipEls = CHIPS.map(([txt]) => {
 });
 
 // ---------------------------------------------------------------------------
-// Scène 4 : la page Barre des tâches (MainWindow.xaml, PinsPage)
+// Scène 4 : la carte Gestionnaire de fichiers (MainWindow.xaml, page Options)
 // ---------------------------------------------------------------------------
-$('appsnav').innerHTML = S.nav.map((n, i) => `<div class="nav${i === 2 ? ' on' : ''}">${n}</div>`).join('');
-const CHECK = '<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="#000" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-const ARROW = d => `<svg width="22" height="22" viewBox="0 0 24 24"><path d="${d}" fill="none" stroke="#e6e6e6" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+$('optsnav').innerHTML = S.nav.map((n, i) => `<div class="nav${i === 3 ? ' on' : ''}">${n}</div>`).join('');
+$('cardcf').querySelector('.ic').innerHTML = GLYPH.options;
+$('cardfm').querySelector('.ic').innerHTML = GLYPH.folder;
+$('cardkey').querySelector('.ic').innerHTML = GLYPH.key;
+$('dd0').textContent = S.fmOptions[0];
+$('dd1').innerHTML = `<img src="logos/rustyfiles.png" alt="" style="width:28px;height:28px;margin-right:12px">${S.fmOptions[1]}`;
 const TBICON = {
-  explorer: '<img src="logos/explorer.png" alt="">', firefox: '<img src="logos/firefox.png" alt="">',
-  powershell: '<img src="logos/powershell.png" alt="">',
+  explorer: '<img src="logos/explorer.png" alt="">', rustyfiles: '<img src="logos/rustyfiles.png" alt="">',
+  firefox: '<img src="logos/firefox.png" alt="">', powershell: '<img src="logos/powershell.png" alt="">',
   cmd: '<svg viewBox="0 0 48 48"><rect x="3" y="7" width="42" height="34" rx="4" fill="#1e1e1e" stroke="#8a8a8a" stroke-width="2"/><rect x="3" y="7" width="42" height="7" rx="3" fill="#8a8a8a"/><path d="M11 22l6 5-6 5" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path d="M21 33h12" stroke="#fff" stroke-width="3" stroke-linecap="round"/></svg>',
   settings: '<svg viewBox="0 0 48 48"><g fill="none" stroke="#b8b8b8" stroke-width="3.2" stroke-linejoin="round"><path d="M24 6l4 4.5 6-1 1.5 5.8 5.5 2.7-2 5.6 2 5.6-5.5 2.7-1.5 5.8-6-1-4 4.5-4-4.5-6 1-1.5-5.8-5.5-2.7 2-5.6-2-5.6 5.5-2.7 1.5-5.8 6 1z"/><circle cx="24" cy="24" r="6.5"/></g></svg>',
   controlpanel: '<svg viewBox="0 0 48 48"><rect x="5" y="8" width="38" height="28" rx="3" fill="#2a6fdb"/><rect x="9" y="12" width="30" height="20" rx="1.5" fill="#cfe3ff"/><path d="M13 27l6-7 5 5 4-4 7 6" fill="none" stroke="#2a6fdb" stroke-width="2.6" stroke-linejoin="round"/><path d="M18 41h12M24 36v5" stroke="#9a9a9a" stroke-width="3" stroke-linecap="round"/></svg>',
 };
-// Ordre de départ ; l'invite de commandes, décochée, est remontée juste avant PowerShell (= ordre par défaut de l'appli)
-const PIN_IDS = ['explorer', 'firefox', 'powershell', 'settings', 'controlpanel', 'cmd'];
-const pinEls = PIN_IDS.map(id => {
-  const d = document.createElement('div');
-  d.className = 'pin';
-  d.innerHTML = `<div class="cb"></div><div><div class="nm">${S.pins[id][0]}</div><div class="hn">${S.pins[id][1]}</div></div>
-    <div class="ar"><div class="up">${ARROW('M12 19V5M6 11l6-6 6 6')}</div><div>${ARROW('M12 5v14M6 13l6 6 6-6')}</div></div>`;
-  $('pinrows').appendChild(d);
-  return d;
-});
-$('tb').innerHTML = `<div class="tbi" id="tbstart"><img src="logos/windows.svg" alt="" style="width:40px;height:40px"></div>` +
-  PIN_IDS.map(id => `<div class="tbi" data-id="${id}">${TBICON[id]}</div>`).join('');
+// Ordre par défaut de l'appli ; la première épingle est celle du gestionnaire de fichiers
+const PIN_IDS = ['explorer', 'firefox', 'cmd', 'powershell', 'settings', 'controlpanel'];
+const x0 = (840 - 7 * 84) / 2 + 8;
+$('tb').innerHTML = `<div class="tbi" style="left:${x0}px"><img src="logos/windows.svg" alt="" style="width:40px;height:40px"></div>` +
+  PIN_IDS.map((id, i) => `<div class="tbi" data-id="${id}" style="left:${x0 + 84 * (i + 1)}px">${TBICON[id]}</div>`).join('') +
+  `<div class="tbi" id="tbrusty" style="left:${x0 + 84}px">${TBICON.rustyfiles}</div>`;
 const tbEls = PIN_IDS.map(id => $('tb').querySelector(`[data-id="${id}"]`));
-const T_DROP = 16.0;                                   // les épingles arrivent
-const PIN_T = [16.55, 16.93, 17.31, 17.69];            // coche, puis trois clics sur la flèche du haut
-const CMD = PIN_IDS.indexOf('cmd');
-// Place de l'invite de commandes dans la liste après chaque clic
-const cmdSlot = t => 5 - PIN_T.slice(1).filter(x => t >= x).length;
-function order(slot) { const o = PIN_IDS.filter(id => id !== 'cmd'); o.splice(slot, 0, 'cmd'); return o; }
+const T_OPEN = 16.15, T_PICK = 16.85;                  // ouverture de la liste, choix de RustyFiles
+// Liste déroulante de la carte, en coordonnées de la page Options (carte : left 250, right 24, padding 20)
+const OPTS = { left: 50, top: 690 }, COMBO = { x: 980 - 24 - 1.5 - 20 - 250, y: 262 + (150 - 52) / 2 };
+
+// ---------------------------------------------------------------------------
+// Scène 5 : File Converter (préréglages de son Settings.default.xml)
+// ---------------------------------------------------------------------------
+const FILEICON = (label, color) => `<svg width="150" height="180" viewBox="0 0 150 180" style="filter:drop-shadow(0 14px 30px rgba(0,0,0,.45))">
+  <path d="M14 6h84l38 38v126a8 8 0 0 1-8 8H14a8 8 0 0 1-8-8V14a8 8 0 0 1 8-8z" fill="#f4f6f9"/>
+  <path d="M98 6v30a8 8 0 0 0 8 8h30" fill="#d6dce5"/>
+  <rect x="6" y="98" width="130" height="46" fill="${color}"/>
+  <text x="71" y="131" text-anchor="middle" font-family="Segoe UI Variable Display, Segoe UI" font-size="30" font-weight="800" fill="#fff">${label}</text>
+  <path d="M30 80l20-24 14 16 10-10 22 18z" fill="#9fb3c8"/><circle cx="92" cy="58" r="8" fill="#9fb3c8"/></svg>`;
+$('fheic').innerHTML = `${FILEICON('HEIC', '#8b5cf6')}<div style="margin-top:14px">${S.heic}</div>`;
+$('fpng').innerHTML = `${FILEICON('PNG', '#0078d4')}<div style="margin-top:14px">${S.png}</div>`;
+$('farrow').innerHTML = '<svg width="180" height="80" viewBox="0 0 180 80"><path d="M10 40h140M126 16l28 24-28 24" fill="none" stroke="#4cc2ff" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const FC = 2;   // place de File Converter dans le menu
+$('menu1').innerHTML = S.menu.map((m, i) => (i === 3 ? '<div class="sep"></div>' : '') +
+  `<div class="it" data-i="${i}">${i === FC ? '<img src="logos/fileconverter.png" alt="">' : '<span style="width:32px"></span>'}<span>${m}</span>${i === FC ? '<span style="margin-left:auto">›</span>' : ''}</div>`).join('');
+$('menu2').innerHTML = S.presets.map((m, i) => `<div class="it" data-i="${i}">${m}</div>`).join('');
+const T_RCLICK = 19.85, T_HOVER = 20.25, T_PRESET = 20.55, T_CONVERT = 20.85;
 
 // Chronologie partagée avec la bande-son
 window.DURATION = DURATION;
@@ -339,10 +394,30 @@ window.TIMELINE = {
   ].sort((a, b) => a.t - b.t),
   dark: T_DARK,
   chips: CHIPS.map(c => c[1]),
-  drop: T_DROP,
-  pins: PIN_T,
-  outro: 20.35,
+  drop: 15.3,
+  uiClicks: [T_OPEN, T_PICK, T_RCLICK, T_PRESET],
+  swap: T_PICK + .2,
+  convert: T_CONVERT,
+  outro: OUTRO,
 };
+
+// Curseur : points [t, x, y] en coordonnées de la scène, interpolés en douceur
+const DD_ITEM1_Y = OPTS.top + COMBO.y + 52 + 4 + 6 + 48 + 24;
+const CUR = [
+  [4.2, 930, 1560], [4.85, 560, 820], [5.3, 560, 820],
+  [15.7, 900, 1260], [16.1, OPTS.left + COMBO.x + 150, OPTS.top + COMBO.y + 24], [16.5, OPTS.left + COMBO.x + 150, OPTS.top + COMBO.y + 24],
+  [16.8, OPTS.left + COMBO.x + 110, DD_ITEM1_Y], [17.6, OPTS.left + COMBO.x + 110, DD_ITEM1_Y],
+  [19.45, 560, 1420], [19.8, 255, 1030], [20.15, 500, 1140 + 8 + 2 * 58 + 29], [20.45, 715 + 110, 1256 + 8 + 29], [21.4, 715 + 110, 1256 + 8 + 29],
+];
+function cursorAt(t) {
+  let i = 0;
+  while (i < CUR.length - 1 && t >= CUR[i + 1][0]) i++;
+  const [ta, xa, ya] = CUR[i], [tb, xb, yb] = CUR[Math.min(i + 1, CUR.length - 1)];
+  const k = tb > ta ? eInOut(prog(t, ta, tb - ta)) : 1;
+  return [lerp(xa, xb, k), lerp(ya, yb, k)];
+}
+const CUR_ON = [[4.2, 5.5], [15.7, 17.25], [19.45, 21.6]];
+const PRESS = [4.92, 5.12, T_OPEN, T_PICK, T_RCLICK, T_PRESET];
 
 // ---------------------------------------------------------------------------
 // Rendu : chaque image est une fonction pure du temps t
@@ -353,16 +428,17 @@ window.render = function (t) {
   $('bg').style.background = mix(LIGHT, DARK, D);
   const txt = mix([15, 27, 45], [242, 246, 251], D);
 
-  // Bloom façon Windows 11, dérive lente
+  // Bloom façon Windows 11, dérive lente ; teinté de l'orange de RustyFiles pendant son passage
+  const R = Math.max(0, eInOut(prog(t, T_PICK, .6)) - eInOut(prog(t, 19.1, .5)));
   const bl = [
-    ['b1', 180 + 60 * Math.sin(t * .35), -120 + 40 * Math.cos(t * .3), [76, 194, 255], [0, 103, 192]],
-    ['b2', -250 + 50 * Math.cos(t * .28), 1150 + 60 * Math.sin(t * .33), [120, 170, 255], [124, 58, 237]],
-    ['b3', 520 + 70 * Math.sin(t * .22 + 1), 1500 + 40 * Math.cos(t * .4), [180, 220, 255], [217, 70, 239]],
+    ['b1', 180 + 60 * Math.sin(t * .35), -120 + 40 * Math.cos(t * .3), [76, 194, 255], [0, 103, 192], [255, 106, 26]],
+    ['b2', -250 + 50 * Math.cos(t * .28), 1150 + 60 * Math.sin(t * .33), [120, 170, 255], [124, 58, 237], [124, 58, 237]],
+    ['b3', 520 + 70 * Math.sin(t * .22 + 1), 1500 + 40 * Math.cos(t * .4), [180, 220, 255], [217, 70, 239], [255, 61, 110]],
   ];
-  for (const [id, x, y, c1, c2] of bl) {
+  for (const [id, x, y, c1, c2, c3] of bl) {
     const e = $(id);
     e.style.left = x + 'px'; e.style.top = y + 'px';
-    e.style.background = mix(c1, c2, D);
+    e.style.background = mix(mixRgb(c1, c2, D), c3, R * .8);
     e.style.opacity = lerp(.55, .38, D);
   }
 
@@ -379,14 +455,6 @@ window.render = function (t) {
   ico.style.transform += ` translateY(${-230 * moveUp}px) scale(${1 - .28 * moveUp})`;
   $('iconlbl').style.color = txt;
   $('iconsel').style.opacity = t >= 4.92 ? 1 : 0;
-  const cm = eInOut(prog(t, 4.2, .65));
-  const cx = lerp(930, 560, cm), cy = lerp(1560, 820, cm);
-  const press = (t > 4.92 && t < 5.0) || (t > 5.12 && t < 5.2) ? .88 : 1;
-  const cOut = prog(t, 5.3, .3);
-  const cur = $('cursor');
-  cur.style.opacity = t < 4.2 ? 0 : 1 - cOut;
-  cur.style.transform = `translate(${cx}px, ${cy + cOut * 40}px) scale(${press})`;
-  cur.style.transformOrigin = '0 0';
   [['rip1', 4.92], ['rip2', 5.12]].forEach(([id, t0]) => {
     const r = prog(t, t0, .55), e = $(id);
     const size = 60 + 260 * eOut(r);
@@ -453,69 +521,78 @@ window.render = function (t) {
     el.style.border = `2px solid ${D < .5 ? 'rgba(0,120,212,.35)' : 'rgba(76,194,255,.4)'}`;
   });
 
-  // Scène 4 : la barre des tâches
-  show($('s4new'), t, 14.45, .4, 19.9, .3, 24, 0, .2);
-  show($('s4h'), t, 14.6, .45, 19.9, .3, 30);
-  show($('apps'), t, 14.95, .5, 19.95, .3, 60);
-  show($('tb'), t, 15.3, .45, 19.95, .3, 50);
-  const cmdOn = t >= PIN_T[0];
-  // Position animée de chaque ligne : la ligne déplacée glisse vers sa nouvelle place
-  const slotNow = cmdSlot(t);
-  const k = PIN_T.slice(1).filter(x => t >= x).pop();
-  const mv = k === undefined ? 1 : eInOut(prog(t, k, .3));
-  const oNow = order(slotNow), oBefore = order(k === undefined ? slotNow : slotNow + 1);
-  pinEls.forEach((el, i) => {
-    const id = PIN_IDS[i];
-    const y = lerp(oBefore.indexOf(id), oNow.indexOf(id), mv);
-    const p = eOut(prog(t, T_DROP + i * .05, .35));
-    el.style.top = (142 + y * 88) + 'px';
-    el.style.opacity = p;
-    el.style.transform = `translateY(${(1 - p) * 40}px)`;
-    el.style.zIndex = id === 'cmd' ? 2 : 1;
-    const on = id !== 'cmd' || cmdOn;
-    const cb = el.querySelector('.cb');
-    cb.className = 'cb' + (on ? ' on' : '');
-    cb.innerHTML = on ? CHECK : '';
-    if (id === 'cmd') {
-      const pop = back(prog(t, PIN_T[0], .3));
-      cb.style.transform = `scale(${cmdOn ? .7 + .3 * pop : 1})`;
-      const glow = cmdOn ? Math.max(0, 1 - prog(t, PIN_T[3] + .35, .7)) : 0;
-      el.style.borderColor = glow > 0 ? `rgba(96,205,255,${.4 + .6 * glow})` : '#383838';
-      el.style.boxShadow = `0 0 ${30 * glow}px rgba(96,205,255,${.5 * glow})`;
-      const up = el.querySelector('.up');
-      const hit = PIN_T.slice(1).some(x => t >= x - .08 && t < x + .12);
-      up.style.background = hit ? '#60cdff' : '#3a3a3a';
-      up.querySelector('path').style.stroke = hit ? '#000' : '#e6e6e6';
-    }
-  });
-  const pinned = oNow.filter(id => id !== 'cmd' || cmdOn);
-  $('appscount').textContent = S.count(pinned.length, pinned.map(id => S.pins[id][0]).join(', '));
-  // Barre des tâches : les icônes suivent l'ordre de la liste, centrées comme sur Windows 11
-  const cmdIn = eOut(prog(t, PIN_T[0], .35));            // 0 = invite absente de la barre, 1 = présente
-  const ypos = id => lerp(oBefore.indexOf(id), oNow.indexOf(id), mv);
-  const yc = ypos('cmd');
-  const x0 = (840 - (6 + cmdIn) * 84) / 2 + 8;            // bouton Démarrer + 5 épingles + l'invite qui arrive
-  $('tbstart').style.left = x0 + 'px';
+  // Scène 4 : le gestionnaire de fichiers
+  show($('s4new'), t, 14.45, .4, 19.1, .3, 24, 0, .2);
+  show($('s4h'), t, 14.6, .45, 19.1, .3, 30);
+  show($('opts'), t, 14.95, .5, 19.15, .3, 60);
+  show($('tb'), t, 15.3, .45, 19.15, .3, 50);
+  const picked = t >= T_PICK;
+  $('fmval').innerHTML = picked ? `<span><img src="logos/rustyfiles.png" alt="" style="width:26px;height:26px;vertical-align:-5px;margin-right:10px">${S.fmOptions[1]}</span>` : S.fmOptions[0];
+  $('fmcombo').style.background = t >= T_OPEN - .08 && t < T_OPEN + .1 ? '#454545' : '#383838';
+  const pickGlow = picked ? Math.max(0, 1 - prog(t, T_PICK + .5, .9)) : 0;
+  $('cardfm').style.borderColor = pickGlow > 0 ? `rgba(255,106,26,${.35 + .65 * pickGlow})` : '#383838';
+  $('cardfm').style.boxShadow = `0 0 ${36 * pickGlow}px rgba(255,106,26,${.45 * pickGlow})`;
+  const dd = $('ddlist');
+  const ddo = eOut(prog(t, T_OPEN, .18)) * (1 - prog(t, T_PICK + .05, .15));
+  dd.style.left = COMBO.x + 'px';
+  dd.style.top = (COMBO.y + 52 + 4) + 'px';
+  dd.style.opacity = ddo;
+  dd.style.visibility = ddo < .01 ? 'hidden' : 'visible';
+  dd.style.transform = `translateY(${(1 - ddo) * -10}px)`;
+  $('dd0').style.background = t < 16.6 ? 'rgba(255,255,255,.07)' : 'transparent';
+  $('dd1').style.background = t >= 16.6 ? (t >= T_PICK - .05 && t < T_PICK + .08 ? 'rgba(255,255,255,.16)' : 'rgba(255,255,255,.09)') : 'transparent';
+  // Barre des tâches : l'épingle de l'Explorateur devient celle de RustyFiles
   tbEls.forEach((el, i) => {
-    const id = PIN_IDS[i];
-    const y = ypos(id);
-    // Les icônes après l'invite lui font de la place à mesure qu'elle arrive ; pendant un échange, elles glissent
-    const pos = id === 'cmd' ? y : y - (1 - cmdIn) * clamp(y - yc + .5);
-    el.style.left = (x0 + 84 * (pos + 1)) + 'px';
-    const vis = id === 'cmd' ? cmdIn : eOut(prog(t, T_DROP + .2 + i * .05, .3));
-    el.style.opacity = vis;
-    el.style.transform = `translateY(${(1 - vis) * 24}px) scale(${id === 'cmd' ? .6 + .4 * back(prog(t, PIN_T[0], .35)) : 1})`;
-    el.style.background = id === 'cmd' && cmdOn ? `rgba(96,205,255,${.22 * Math.max(0, 1 - prog(t, PIN_T[3] + .35, .7))})` : 'transparent';
+    const vis = eOut(prog(t, 15.4 + i * .05, .3));
+    const out = PIN_IDS[i] === 'explorer' ? prog(t, T_PICK + .1, .2) : 0;
+    el.style.opacity = vis * (1 - eOut(out));
+    el.style.transform = `translateY(${(1 - vis) * 24}px) scale(${1 - .5 * out})`;
   });
-  show($('s4c'), t, 18.0, .45, 19.95, .3, 24);
+  const rin = back(prog(t, T_PICK + .2, .35));
+  const rusty = $('tbrusty');
+  rusty.style.opacity = t < T_PICK + .2 ? 0 : 1;
+  rusty.style.transform = `scale(${.4 + .6 * rin})`;
+  const rg = t < T_PICK + .2 ? 0 : Math.max(.25, 1 - prog(t, T_PICK + .9, 1));
+  rusty.style.background = `rgba(255,106,26,${.25 * rg})`;
+  rusty.style.boxShadow = `0 0 ${34 * rg}px rgba(255,106,26,${.6 * rg})`;
+  show($('s4c'), t, 16.3, .45, 19.15, .3, 24);
 
-  // Scène 5 : outro
-  show($('s5pill'), t, 20.5, .45, 99, 1, 24, 0, .15);
-  show($('s5title'), t, 20.35, .6, 99, 1, 50, 0, .06);
-  show($('s5btn'), t, 20.75, .45, 99, 1, 30, 0, .2);
-  show($('s5os'), t, 21.05, .4, 99, 1, 24);
-  show($('s5lang'), t, 21.2, .4, 99, 1, 24);
-  show($('s5gh'), t, 21.3, .4, 99, 1, 24);
+  // Scène 5 : File Converter
+  show($('s5h'), t, 19.4, .45, 22.1, .3, 30);
+  show($('fheic'), t, 19.5, .4, 22.1, .3, 30, 0, .15);
+  const conv = eOut(prog(t, T_CONVERT + .1, .4));
+  show($('farrow'), t, T_CONVERT, .3, 22.1, .3, 0, -40);
+  show($('fpng'), t, T_CONVERT + .15, .4, 22.1, .3, 30, 0, .3);
+  const m1 = eOut(prog(t, T_RCLICK + .02, .18)) * (1 - prog(t, T_PRESET + .05, .15));
+  $('menu1').style.opacity = m1; $('menu1').style.visibility = m1 < .01 ? 'hidden' : 'visible';
+  $('menu1').style.transform = `scale(${.96 + .04 * m1})`; $('menu1').style.transformOrigin = '0 0';
+  const m2 = eOut(prog(t, T_HOVER + .12, .16)) * (1 - prog(t, T_PRESET + .05, .15));
+  $('menu2').style.opacity = m2; $('menu2').style.visibility = m2 < .01 ? 'hidden' : 'visible';
+  $('menu1').querySelectorAll('.it').forEach(el => {
+    el.style.background = +el.dataset.i === FC && t >= T_HOVER ? 'rgba(255,255,255,.1)' : 'transparent';
+  });
+  $('menu2').querySelectorAll('.it').forEach(el => {
+    el.style.background = +el.dataset.i === 0 && t >= T_HOVER + .3 ? (t >= T_PRESET - .05 ? 'rgba(76,194,255,.28)' : 'rgba(255,255,255,.1)') : 'transparent';
+  });
+  $('fpng').querySelector('svg').style.filter = `drop-shadow(0 0 ${30 * (1 - prog(t, T_CONVERT + .6, .8)) * conv}px rgba(76,194,255,.8))`;
+
+  // Curseur
+  const [cx, cy] = cursorAt(t);
+  const on = CUR_ON.map(([a, b]) => eOut(prog(t, a, .2)) * (1 - prog(t, b - .2, .2))).reduce((x, y) => Math.max(x, y), 0);
+  const press = PRESS.some(p => t > p && t < p + .08) ? .88 : 1;
+  const cur = $('cursor');
+  cur.style.opacity = on;
+  cur.style.visibility = on < .01 ? 'hidden' : 'visible';
+  cur.style.transform = `translate(${cx}px, ${cy}px) scale(${press})`;
+  cur.style.transformOrigin = '0 0';
+
+  // Scène 6 : outro
+  show($('s6pill'), t, OUTRO + .15, .45, 99, 1, 24, 0, .15);
+  show($('s6title'), t, OUTRO, .6, 99, 1, 50, 0, .06);
+  show($('s6btn'), t, OUTRO + .4, .45, 99, 1, 30, 0, .2);
+  show($('s6os'), t, OUTRO + .7, .4, 99, 1, 24);
+  show($('s6lang'), t, OUTRO + .85, .4, 99, 1, 24);
+  show($('s6gh'), t, OUTRO + .95, .4, 99, 1, 24);
 };
 window.render(0);
 </script>

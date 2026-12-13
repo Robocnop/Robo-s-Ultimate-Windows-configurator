@@ -465,6 +465,18 @@
                                     <ComboBoxItem Content="{local:T 'All', 'Tous'}" />
                                 </ComboBox>
                             </ui:CardControl>
+                            <ui:CardControl Margin="0,0,0,4" Icon="{ui:SymbolIcon Folder24}">
+                                <ui:CardControl.Header>
+                                    <StackPanel>
+                                        <TextBlock Style="{StaticResource CardTitle}" Text="{local:T 'File manager', 'Gestionnaire de fichiers'}" />
+                                        <TextBlock Style="{StaticResource Secondary}" Text="{local:T 'Used by the File manager step, for this account. RustyFiles (Windows 11 only) opens folders and Win+E and replaces File Explorer on the taskbar; File Explorer (classic) stays in the Start menu. Run the app again with this step alone to switch back at any time.', 'Utilisé par l’étape Gestionnaire de fichiers, pour ce compte. RustyFiles (Windows 11 uniquement) ouvre les dossiers et Win+E et remplace l’Explorateur dans la barre des tâches ; Explorateur de fichiers (classique) reste dans le menu Démarrer. Relancer l’application avec cette seule étape pour changer à tout moment.'}" />
+                                    </StackPanel>
+                                </ui:CardControl.Header>
+                                <ComboBox x:Name="FileManagerBox" Width="240" SelectedIndex="0" SelectionChanged="OnFileManagerChanged">
+                                    <ComboBoxItem Content="{local:T 'File Explorer (Windows)', 'Explorateur (Windows)'}" />
+                                    <ComboBoxItem x:Name="RustyFilesItem" Content="RustyFiles" />
+                                </ComboBox>
+                            </ui:CardControl>
                             <ui:CardControl Margin="0,0,0,4" Icon="{ui:SymbolIcon Key24}">
                                 <ui:CardControl.Header>
                                     <StackPanel>

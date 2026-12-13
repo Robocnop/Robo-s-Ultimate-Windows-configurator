@@ -69,6 +69,7 @@ Project layout:
 | `src/RoboConfigurator/Core/Lang.cs` | Language selection and the `{local:T}` XAML extension |
 | `src/RoboConfigurator/Core/Report.cs` | PC report |
 | `src/RoboConfigurator/Core/Payloads.cs` | Download links of Ninite, CrapFixer, Office... |
+| `src/RoboConfigurator/Core/FileManager.cs` | File manager step: RustyFiles' registry keys, settings and start with Windows |
 | `brag-output/` | Demo videos and the page they are rendered from |
 
 ## Making a change

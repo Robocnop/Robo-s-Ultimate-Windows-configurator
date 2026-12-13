@@ -142,7 +142,7 @@ namespace RoboConfigurator.Core
             foreach (string step in StepNames.All)
             {
                 if (!_config.Has(step)) Set(step, StepStatus.Skipped, Lang.T("Not selected in the settings", "Non cochée dans la configuration"));
-                else if (_state.IsDone(step)) Set(step, StepStatus.AlreadyDone, Lang.T("Done during a previous run", "Faite lors d'un lancement précédent"));
+                else if (_state.IsDone(StepNames.StateKey(step, _config.FileManager))) Set(step, StepStatus.AlreadyDone, Lang.T("Done during a previous run", "Faite lors d'un lancement précédent"));
                 else if (!_simulation && SystemInfo.IsWindowsSandbox() && SystemInfo.SandboxSkipReason(step) != null)
                 {
                     _sandboxSkipped.Add(step);
@@ -159,6 +159,8 @@ namespace RoboConfigurator.Core
                 if (payload == null || StopBefore(step)) continue;
                 // Déjà installé : l'étape vérifie seulement son démarrage avec Windows, inutile de télécharger l'installateur
                 if (step == StepNames.BatteryHub && BatteryHubExe() != null) continue;
+                if (step == StepNames.FileManager && (RustyFiles.Exe() != null || !SystemInfo.IsWin11)) continue;
+                if (step == StepNames.FileConverter && (FileConverterExe() != null || !Environment.Is64BitOperatingSystem)) continue;
                 _current = step;
                 Set(step, StepStatus.Downloading, Lang.T($"Preparing {payload.File}...", $"Préparation de {payload.File}..."));
                 try
@@ -184,7 +186,9 @@ namespace RoboConfigurator.Core
                 try
                 {
                     string warning = _simulation ? SimulateStep(step) : RunStep(step);
-                    _state.MarkDone(step);
+                    _state.MarkDone(StepNames.StateKey(step, _config.FileManager));
+                    if (step == StepNames.FileManager)
+                        foreach (string other in FileManagers.All.Where(m => m != _config.FileManager)) _state.Forget(StepNames.StateKey(step, other));
                     if (step == StepNames.Activation) ForgetWindowsKey();
                     Set(step, warning == null ? StepStatus.Done : StepStatus.Warning, warning ?? Lang.T("Done", "Terminée"));
                     if (warning != null) Log.Warn(Lang.T($"{StepNames.Display(step)} needs checking: {warning}", $"{StepNames.Display(step)} à vérifier : {warning}"));
@@ -261,8 +265,8 @@ namespace RoboConfigurator.Core
                 var drive = new DriveInfo(Path.GetPathRoot(_workDir));
                 return Lang.T($"Free space on {drive.Name}: {drive.AvailableFreeSpace / (1L << 30)} GB", $"Espace libre sur {drive.Name} : {drive.AvailableFreeSpace / (1L << 30)} Go");
             }));
-            Log.Info(Lang.T($"Settings: steps {string.Join(", ", _config.Steps)}; all tweaks {B(_config.AllTweaks)}; edition {(_config.Edition == "" ? "keep" : _config.Edition)}; Windows key {(_config.WindowsKey.Length > 0 ? "provided" : "none")}; restart {B(_config.AutoRestart)}; clean-up {B(_config.CleanUp)} (even on error: {B(_config.CleanUpOnError)}); Ninite apps {string.Join(",", _config.NiniteApps)}; pins {string.Join(",", _config.TaskbarPins)}",
-                            $"Configuration : étapes {string.Join(", ", _config.Steps)} ; tous les tweaks {B(_config.AllTweaks)} ; édition {(_config.Edition == "" ? "garder" : _config.Edition)} ; clé Windows {(_config.WindowsKey.Length > 0 ? "fournie" : "aucune")} ; redémarrage {B(_config.AutoRestart)} ; nettoyage {B(_config.CleanUp)} (même en cas d'erreur : {B(_config.CleanUpOnError)}) ; applis Ninite {string.Join(",", _config.NiniteApps)} ; épingles {string.Join(",", _config.TaskbarPins)}"));
+            Log.Info(Lang.T($"Settings: steps {string.Join(", ", _config.Steps)}; all tweaks {B(_config.AllTweaks)}; edition {(_config.Edition == "" ? "keep" : _config.Edition)}; Windows key {(_config.WindowsKey.Length > 0 ? "provided" : "none")}; restart {B(_config.AutoRestart)}; clean-up {B(_config.CleanUp)} (even on error: {B(_config.CleanUpOnError)}); Ninite apps {string.Join(",", _config.NiniteApps)}; pins {string.Join(",", _config.TaskbarPins)}; file manager {_config.FileManager}",
+                            $"Configuration : étapes {string.Join(", ", _config.Steps)} ; tous les tweaks {B(_config.AllTweaks)} ; édition {(_config.Edition == "" ? "garder" : _config.Edition)} ; clé Windows {(_config.WindowsKey.Length > 0 ? "fournie" : "aucune")} ; redémarrage {B(_config.AutoRestart)} ; nettoyage {B(_config.CleanUp)} (même en cas d'erreur : {B(_config.CleanUpOnError)}) ; applis Ninite {string.Join(",", _config.NiniteApps)} ; épingles {string.Join(",", _config.TaskbarPins)} ; gestionnaire de fichiers {_config.FileManager}"));
         }
 
         private void Fail(string step, Exception ex, TimeSpan? elapsed = null)
@@ -279,8 +283,10 @@ namespace RoboConfigurator.Core
             {
                 case StepNames.Ninite: return Ninite();
                 case StepNames.BatteryHub: return BatteryHub();
+                case StepNames.FileConverter: return FileConverter();
                 case StepNames.CrapFixer: return CrapFixerStep();
                 case StepNames.Edge: return Edge();
+                case StepNames.FileManager: return FileManagerStep();
                 case StepNames.Taskbar: return Taskbar();
                 case StepNames.Office: return Office();
                 case StepNames.Activation: return Activation();
@@ -375,6 +381,64 @@ namespace RoboConfigurator.Core
                 Log.Warn(Lang.T($"Could not set BatteryHub to start with Windows: {ex.Message}", $"Impossible d'activer le démarrage de BatteryHub avec Windows : {ex.Message}"));
                 return Lang.T("BatteryHub is installed but does not start with Windows: enable it in its menu", "BatteryHub est installé mais ne démarre pas avec Windows : l'activer dans son menu");
             }
+        }
+
+        private static string FileConverterExe()
+        {
+            string exe = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), @"File Converter\FileConverter.exe");
+            return File.Exists(exe) ? exe : null;
+        }
+
+        /// <summary>Release de .NET Framework 4.8, demandé par le MSI de File Converter (condition de lancement).</summary>
+        private const int NetFramework48 = 528040;
+
+        private static int NetFrameworkRelease()
+        {
+            using (var key = Registry.LocalMachine.OpenSubKey(@"SOFTWARE\Microsoft\NET Framework Setup\NDP\v4\Full"))
+                return key?.GetValue("Release") is int release ? release : 0;
+        }
+
+        private string FileConverter()
+        {
+            const string key = StepNames.FileConverter;
+            string exe = FileConverterExe();
+            if (exe != null)
+            {
+                // Mises à jour proposées par l'appli elle-même : une version installée n'est pas remplacée
+                Log.Ok(Lang.T($"File Converter is already installed ({exe}, version {FileVersionInfo.GetVersionInfo(exe).ProductVersion})",
+                              $"File Converter est déjà installé ({exe}, version {FileVersionInfo.GetVersionInfo(exe).ProductVersion})"));
+                return null;
+            }
+            if (!Environment.Is64BitOperatingSystem)
+            {
+                Log.Warn(Lang.T("File Converter only exists for 64-bit Windows: not installed", "File Converter n'existe que pour Windows 64 bits : non installé"));
+                return Lang.T("File Converter only exists for 64-bit Windows.", "File Converter n’existe que pour Windows 64 bits.");
+            }
+            if (NetFrameworkRelease() < NetFramework48)
+                throw new StepNotDoneException(Lang.T("File Converter needs .NET Framework 4.8: install it with Windows Update, then run the app again",
+                                                      "File Converter demande .NET Framework 4.8 : l'installer avec Windows Update, puis relancer l'application"));
+
+            Detail(key, Lang.T($"Installing File Converter {Payloads.FileConverterVersion}...", $"Installation de File Converter {Payloads.FileConverterVersion}..."));
+            string msi = Path.Combine(_workDir, Payloads.FileConverter.File);
+            string setupLog = Path.Combine(_workDir, Lang.T("fileconverter-setup.log", "fileconverter-installation.log"));
+            int code = SystemInfo.Run(SystemInfo.SystemExe("msiexec.exe"), $"/i \"{msi}\" /qn /norestart /l*v \"{setupLog}\"", timeout: TimeSpan.FromMinutes(15));
+            // 1618 : une autre installation Windows Installer est en cours
+            if (code == 1618)
+                throw new StepNotDoneException(Lang.T("Another installation was in progress: File Converter will be installed at the next launch",
+                                                      "Une autre installation était en cours : File Converter sera installé au prochain lancement"));
+            exe = FileConverterExe();
+            if ((code != 0 && code != 3010) || exe == null)
+            {
+                if (File.Exists(setupLog))
+                    foreach (string l in File.ReadAllLines(setupLog).Where(l => l.Contains("Return value 3") || l.Contains("Error ")).Take(10))
+                        Log.Info($"[FileConverter-Setup] {l.Trim()}");
+                throw new Exception(Lang.T($"The File Converter installer returned code {code}{(exe == null ? " and FileConverter.exe is missing" : "")} (see {setupLog})",
+                                           $"L'installateur de File Converter a renvoyé le code {code}{(exe == null ? " et FileConverter.exe est absent" : "")} (voir {setupLog})"));
+            }
+            Log.Ok(Lang.T($"File Converter installed: {exe} (right-click a file > File Converter)", $"File Converter installé : {exe} (clic droit sur un fichier > File Converter)"));
+            // 3010 : redémarrage demandé par Windows Installer, celui de la fin suffit
+            if (code == 3010) Log.Info(Lang.T("Windows Installer asks for a restart to finish", "Windows Installer demande un redémarrage pour terminer"));
+            return null;
         }
 
         private string CrapFixerStep()
@@ -647,22 +711,314 @@ namespace RoboConfigurator.Core
             catch (Exception ex) { Log.Warn(Lang.T($"Could not read {file}: {ex.Message}", $"Lecture de {file} impossible : {ex.Message}")); }
         }
 
+        private string FileManagerStep()
+        {
+            Log.Info(Lang.T($"File manager wanted: {FileManagers.Display(_config.FileManager)}", $"Gestionnaire de fichiers voulu : {FileManagers.Display(_config.FileManager)}"));
+            var warnings = new List<string>();
+            warnings.AddRange(_config.FileManager == FileManagers.RustyFiles ? UseRustyFiles() : UseExplorer());
+            // Lancée juste après, l'étape Barre des tâches pose elle-même l'épingle du gestionnaire choisi
+            bool taskbarFollows = _config.Has(StepNames.Taskbar) && !_state.IsDone(StepNames.Taskbar) && !_stop;
+            if (!taskbarFollows) warnings.Add(SwitchPinnedFileManager());
+            warnings.RemoveAll(w => w == null);
+            return warnings.Any() ? string.Join(" ", warnings) : null;
+        }
+
+        private List<string> UseRustyFiles()
+        {
+            const string key = StepNames.FileManager;
+            var warnings = new List<string>();
+            if (!SystemInfo.IsWin11)
+            {
+                Log.Warn(Lang.T("RustyFiles needs Windows 11: File Explorer is kept", "RustyFiles demande Windows 11 : l'Explorateur est gardé"));
+                warnings.Add(Lang.T("RustyFiles needs Windows 11: File Explorer is kept.", "RustyFiles demande Windows 11 : l’Explorateur est gardé."));
+                return warnings;
+            }
+
+            string exe = RustyFiles.Exe();
+            if (exe == null)
+            {
+                Detail(key, Lang.T($"Installing RustyFiles {Payloads.RustyFilesVersion}...", $"Installation de RustyFiles {Payloads.RustyFilesVersion}..."));
+                exe = InstallRustyFiles();
+            }
+            else
+                // Il se met à jour tout seul : une version installée n'est pas remplacée par celle de cet exe
+                Log.Ok(Lang.T($"RustyFiles is already installed ({exe}, version {FileVersionInfo.GetVersionInfo(exe).ProductVersion})",
+                              $"RustyFiles est déjà installé ({exe}, version {FileVersionInfo.GetVersionInfo(exe).ProductVersion})"));
+
+            Detail(key, Lang.T("Making RustyFiles the file manager...", "RustyFiles devient le gestionnaire de fichiers..."));
+            StopRustyFiles();
+            string other = RustyFiles.OtherFolderHandler();
+            if (other != null)
+            {
+                Log.Warn(Lang.T($"Another program opens the folders ({other}): it is left in place, RustyFiles gets Win+E and the File Explorer windows",
+                                $"Un autre programme ouvre les dossiers ({other}) : il est laissé en place, RustyFiles reçoit Win+E et les fenêtres de l'Explorateur"));
+                warnings.Add(Lang.T("Another program still opens the folders (see the log).", "Un autre programme ouvre encore les dossiers (voir le journal)."));
+            }
+            RustyFiles.SetDefault(exe);
+            Log.Ok(Lang.T($"Folders and Win+E open in RustyFiles (HKCU\\{RustyFiles.Classes}\\Folder\\shell)", $"Les dossiers et Win+E s'ouvrent dans RustyFiles (HKCU\\{RustyFiles.Classes}\\Folder\\shell)"));
+
+            try
+            {
+                RustyFiles.WriteSettings(RustyFiles.SettingsFile, catchExplorer: true, background: true);
+                Log.Ok(Lang.T($"RustyFiles takes over the File Explorer windows other programs open, and waits in the background ({RustyFiles.SettingsFile})",
+                              $"RustyFiles récupère les fenêtres de l'Explorateur ouvertes par les autres programmes et attend en arrière-plan ({RustyFiles.SettingsFile})"));
+            }
+            catch (Exception ex)
+            {
+                Log.Warn(Lang.T($"Could not write the RustyFiles settings: {ex.Message}", $"Impossible d'écrire les réglages de RustyFiles : {ex.Message}"));
+                warnings.Add(Lang.T("In RustyFiles’ settings, choose How rustyfiles runs > Instead of Explorer.", "Dans les paramètres de RustyFiles, choisir Mode d’exécution de rustyfiles > À la place de l’Explorateur."));
+            }
+
+            try
+            {
+                using (var run = Registry.CurrentUser.CreateSubKey(RustyFiles.RunKey)) run.SetValue(RustyFiles.RunValue, RustyFiles.RunCommand(exe), RegistryValueKind.String);
+                Log.Ok(Lang.T($"RustyFiles starts with Windows (HKCU\\{RustyFiles.RunKey}\\{RustyFiles.RunValue})", $"RustyFiles démarre avec Windows (HKCU\\{RustyFiles.RunKey}\\{RustyFiles.RunValue})"));
+            }
+            catch (Exception ex)
+            {
+                Log.Warn(Lang.T($"Could not set RustyFiles to start with Windows: {ex.Message}", $"Impossible d'activer le démarrage de RustyFiles avec Windows : {ex.Message}"));
+                warnings.Add(Lang.T("RustyFiles does not start with Windows: turn it on in its settings.", "RustyFiles ne démarre pas avec Windows : l’activer dans ses paramètres."));
+            }
+
+            warnings.Add(CreateClassicExplorerShortcut());
+            StartRustyFiles(exe);
+            return warnings;
+        }
+
+        private string InstallRustyFiles()
+        {
+            var payload = Payloads.ForStep(StepNames.FileManager, _config);
+            string setup = Path.Combine(_workDir, payload.File);
+            string setupLog = Path.Combine(_workDir, Lang.T("rustyfiles-setup.log", "rustyfiles-installation.log"));
+            // Velopack : installation sans fenêtre pour le compte qui lance l'application ; il ne démarre pas RustyFiles
+            int code = SystemInfo.Run(setup, $"--silent --log \"{setupLog}\"", timeout: TimeSpan.FromMinutes(10));
+            string exe = RustyFiles.Exe();
+            if (code != 0 || exe == null)
+            {
+                if (File.Exists(setupLog))
+                {
+                    var lines = File.ReadAllLines(setupLog);
+                    foreach (string l in lines.Skip(Math.Max(0, lines.Length - 10))) Log.Info($"[RustyFiles-Setup] {l.Trim()}");
+                }
+                throw new Exception(Lang.T($"The RustyFiles installer returned code {code}{(exe == null ? " and rustyfiles.exe is missing" : "")} (see the log)",
+                                           $"L'installateur de RustyFiles a renvoyé le code {code}{(exe == null ? " et rustyfiles.exe est absent" : "")} (voir le journal)"));
+            }
+            Log.Ok(Lang.T($"RustyFiles installed: {exe}", $"RustyFiles installé : {exe}"));
+            return exe;
+        }
+
+        private static List<Process> RustyFilesProcesses()
+        {
+            int session = Process.GetCurrentProcess().SessionId;
+            return Process.GetProcessesByName("rustyfiles").Where(p => p.SessionId == session).ToList();
+        }
+
+        /// <summary>
+        /// RustyFiles lit ses réglages au démarrage et n'a pas d'option pour quitter : il est arrêté avant qu'ils soient changés.
+        /// Seulement celui de cette session : un autre compte connecté garde le sien.
+        /// </summary>
+        private static void StopRustyFiles()
+        {
+            foreach (var p in RustyFilesProcesses())
+            {
+                try
+                {
+                    p.Kill();
+                    p.WaitForExit(5000);
+                    Log.Info(Lang.T($"RustyFiles stopped (process {p.Id})", $"RustyFiles arrêté (processus {p.Id})"));
+                }
+                catch (Exception ex) { Log.Warn(Lang.T($"Could not stop RustyFiles (process {p.Id}): {ex.Message}", $"Impossible d'arrêter RustyFiles (processus {p.Id}) : {ex.Message}")); }
+                finally { p.Dispose(); }
+            }
+        }
+
+        /// <summary>
+        /// Démarré par l'explorateur, avec les droits normaux de la session et non ceux de l'administrateur. L'explorateur ne transmet
+        /// pas d'arguments : un raccourci temporaire porte --background (pas de fenêtre, comme au démarrage de Windows).
+        /// </summary>
+        private static void StartRustyFiles(string exe)
+        {
+            string lnk = Path.Combine(Path.GetTempPath(), "RoboConfigurator-rustyfiles.lnk");
+            try
+            {
+                SystemInfo.CreateShortcut(lnk, exe, Path.GetDirectoryName(exe), "RustyFiles", "--background");
+                Process.Start(SystemInfo.WindowsExe("explorer.exe"), $"\"{lnk}\"");
+                for (int i = 0; i < 20 && !RustyFilesProcesses().Any(); i++) Thread.Sleep(500);
+                if (RustyFilesProcesses().Any()) Log.Ok(Lang.T("RustyFiles started in the background", "RustyFiles démarré en arrière-plan"));
+                else Log.Warn(Lang.T("RustyFiles did not start yet: it will start at the next sign-in", "RustyFiles n'a pas encore démarré : il démarrera à la prochaine ouverture de session"));
+            }
+            catch (Exception ex) { Log.Warn(Lang.T($"RustyFiles will start at the next sign-in ({ex.Message})", $"RustyFiles démarrera à la prochaine ouverture de session ({ex.Message})")); }
+            finally { try { File.Delete(lnk); } catch (Exception) { } }
+        }
+
+        private static bool IsClassicExplorerShortcut(string lnk) =>
+            string.Equals(SystemInfo.ShortcutTarget(lnk), SystemInfo.WindowsExe("explorer.exe").ToLowerInvariant() + "|" + RustyFiles.ThisPc, StringComparison.OrdinalIgnoreCase);
+
+        private static string CreateClassicExplorerShortcut()
+        {
+            string lnk = RustyFiles.ClassicExplorerLink(Lang.French);
+            // Un lancement précédent dans l'autre langue : un seul raccourci dans le menu Démarrer
+            string other = RustyFiles.ClassicExplorerLink(!Lang.French);
+            try { if (File.Exists(other) && IsClassicExplorerShortcut(other)) File.Delete(other); } catch (Exception) { }
+            try
+            {
+                string explorer = SystemInfo.WindowsExe("explorer.exe");
+                SystemInfo.CreateShortcut(lnk, explorer, "", Lang.T("Windows' own File Explorer", "L'Explorateur de fichiers de Windows"), RustyFiles.ThisPc, explorer + ",0");
+                Log.Ok(Lang.T($"Windows' File Explorer stays available from the Start menu: {lnk}", $"L'Explorateur de Windows reste disponible depuis le menu Démarrer : {lnk}"));
+                return null;
+            }
+            catch (Exception ex)
+            {
+                Log.Warn(Lang.T($"Could not create the File Explorer (classic) shortcut: {ex.Message}", $"Impossible de créer le raccourci Explorateur de fichiers (classique) : {ex.Message}"));
+                return Lang.T($"Windows' File Explorer: run explorer.exe {RustyFiles.ThisPc}", $"Explorateur de Windows : lancer explorer.exe {RustyFiles.ThisPc}");
+            }
+        }
+
+        private List<string> UseExplorer()
+        {
+            var warnings = new List<string>();
+            string settings = RustyFiles.SettingsFile;
+            bool isDefault = RustyFiles.IsDefault();
+            bool catches = File.Exists(settings) && RustyFiles.ReadSetting(File.ReadAllText(settings), "catch_explorer_windows") == true;
+            bool starts;
+            using (var run = Registry.CurrentUser.OpenSubKey(RustyFiles.RunKey)) starts = run?.GetValue(RustyFiles.RunValue) != null;
+            var classic = new[] { RustyFiles.ClassicExplorerLink(false), RustyFiles.ClassicExplorerLink(true) }.Where(File.Exists).Where(IsClassicExplorerShortcut).ToList();
+            if (!isDefault && !catches && !starts && !classic.Any())
+            {
+                Log.Ok(Lang.T("File Explorer is already the file manager: nothing to change", "L'Explorateur est déjà le gestionnaire de fichiers : rien à changer"));
+                return warnings;
+            }
+
+            if (isDefault || catches) StopRustyFiles();
+            if (isDefault)
+            {
+                string[] removed = RustyFiles.RemoveDefault();
+                Log.Ok(Lang.T($"Folders and Win+E open in File Explorer again (removed: {string.Join(", ", removed)})", $"Les dossiers et Win+E s'ouvrent à nouveau dans l'Explorateur (retiré : {string.Join(", ", removed)})"));
+            }
+            if (catches)
+            {
+                try
+                {
+                    RustyFiles.WriteSettings(settings, catchExplorer: false, background: null);
+                    Log.Ok(Lang.T($"RustyFiles no longer takes over the File Explorer windows ({settings})", $"RustyFiles ne récupère plus les fenêtres de l'Explorateur ({settings})"));
+                }
+                catch (Exception ex)
+                {
+                    Log.Warn(Lang.T($"Could not write the RustyFiles settings: {ex.Message}", $"Impossible d'écrire les réglages de RustyFiles : {ex.Message}"));
+                    warnings.Add(Lang.T("In RustyFiles’ settings, choose How rustyfiles runs > Beside Explorer.", "Dans les paramètres de RustyFiles, choisir Mode d’exécution de rustyfiles > À côté de l’Explorateur."));
+                }
+            }
+            if (starts)
+            {
+                using (var run = Registry.CurrentUser.CreateSubKey(RustyFiles.RunKey)) run.DeleteValue(RustyFiles.RunValue, false);
+                // Créée par RustyFiles avec sa valeur Run : elle le relancerait à chaque ouverture de session
+                if (File.Exists(Path.Combine(Environment.SystemDirectory, "Tasks", RustyFiles.SignInTask)))
+                    SystemInfo.Run(SystemInfo.SystemExe("schtasks.exe"), $"/Delete /TN \"{RustyFiles.SignInTask}\" /F", timeout: TimeSpan.FromMinutes(1));
+                Log.Ok(Lang.T("RustyFiles no longer starts with Windows", "RustyFiles ne démarre plus avec Windows"));
+            }
+            foreach (string lnk in classic)
+            {
+                try { File.Delete(lnk); Log.Info(Lang.T($"Shortcut removed: {lnk}", $"Raccourci supprimé : {lnk}")); }
+                catch (Exception ex) { Log.Warn(Lang.T($"Could not remove {lnk}: {ex.Message}", $"Impossible de supprimer {lnk} : {ex.Message}")); }
+            }
+            if (RustyFiles.Exe() != null)
+                Log.Info(Lang.T("RustyFiles stays installed: it opens from the Start menu, and is uninstalled from Settings > Apps",
+                                "RustyFiles reste installé : il s'ouvre depuis le menu Démarrer et se désinstalle depuis Paramètres > Applications"));
+            return warnings;
+        }
+
+        /// <summary>
+        /// La disposition posée par l'étape Barre des tâches est verrouillée (LockedStartLayout) : l'épingle du gestionnaire de fichiers
+        /// y est remplacée, à sa place, et la disposition est réappliquée. Sans cette disposition, les épingles restent celles de l'utilisateur.
+        /// </summary>
+        private string SwitchPinnedFileManager()
+        {
+            string manager = PinnedFileManager();
+            if (!File.Exists(LayoutFile))
+            {
+                if (manager != FileManagers.RustyFiles) return null;
+                Log.Info(Lang.T($"No taskbar layout from this app ({LayoutFile}): the pins are not changed", $"Pas de disposition de la barre des tâches posée par cette application ({LayoutFile}) : les épingles ne sont pas changées"));
+                return Lang.T("To pin RustyFiles: right-click it in the Start menu > Pin to taskbar.", "Pour épingler RustyFiles : clic droit dessus dans le menu Démarrer > Épingler à la barre des tâches.");
+            }
+            string layout = File.ReadAllText(LayoutFile);
+            string updated = TaskbarPins.SwitchFileManager(layout, manager);
+            if (updated == layout)
+            {
+                Log.Info(Lang.T("Taskbar: the file manager pin is already right, or the layout has none", "Barre des tâches : l'épingle du gestionnaire de fichiers est déjà la bonne, ou la disposition n'en a pas"));
+                return null;
+            }
+            Detail(StepNames.FileManager, Lang.T("Updating the taskbar...", "Mise à jour de la barre des tâches..."));
+            WriteLayout(updated);
+            RefreshTaskbar(Path.Combine(LayoutDir, "Sauvegarde-avant-gestionnaire-de-fichiers"));
+            Log.Ok(Lang.T($"Taskbar: {FileManagers.Display(manager)} pinned in place of the previous file manager", $"Barre des tâches : {FileManagers.Display(manager)} épinglé à la place de l'ancien gestionnaire de fichiers"));
+            return null;
+        }
+
+        // Hors de C:\RoboConfigurator : le fichier doit survivre au nettoyage
+        private static string LayoutDir => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), "RoboConfigurator");
+        private static string LayoutFile => Path.Combine(LayoutDir, "BarreDesTaches.xml");
+
+        /// <summary>RustyFiles à la place de l'Explorateur seulement si son raccourci existe : Windows ignorerait l'épingle sans rien dire.</summary>
+        private string PinnedFileManager()
+        {
+            if (_config.FileManager != FileManagers.RustyFiles) return FileManagers.Explorer;
+            // La simulation n'installe rien : l'étape Gestionnaire de fichiers aurait créé le raccourci
+            if (File.Exists(TaskbarPins.RustyFilesPin.ExpandedLinkPath) || (_simulation && SystemInfo.IsWin11)) return FileManagers.RustyFiles;
+            Log.Warn(Lang.T($"RustyFiles shortcut not found ({TaskbarPins.RustyFilesPin.ExpandedLinkPath}): File Explorer stays pinned",
+                            $"Raccourci de RustyFiles introuvable ({TaskbarPins.RustyFilesPin.ExpandedLinkPath}) : l'Explorateur reste épinglé"));
+            return FileManagers.Explorer;
+        }
+
         private string Taskbar()
         {
             string[] ids = TaskbarPins.Normalize(_config.TaskbarPins);
             if (ids.Length == 0) ids = TaskbarPins.Default;
-            Log.Info(Lang.T($"Pins wanted, in this order: {TaskbarPins.Names(ids)}", $"Épingles voulues, dans cet ordre : {TaskbarPins.Names(ids)}"));
-            // Hors de C:\RoboConfigurator : le fichier doit survivre au nettoyage
-            string dir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), "RoboConfigurator");
-            string file = Path.Combine(dir, "BarreDesTaches.xml");
-            Directory.CreateDirectory(dir);
+            var pins = TaskbarPins.Resolve(ids, PinnedFileManager());
+            string names = string.Join(", ", pins.Select(p => p.Name));
+            Log.Info(Lang.T($"Pins wanted, in this order: {names}", $"Épingles voulues, dans cet ordre : {names}"));
             EnsurePowerShellShortcut(ids);
-            File.WriteAllText(file, TaskbarPins.Layout(ids), new UTF8Encoding(false));
-            Log.Info(Lang.T($"Taskbar layout written to {file}", $"Disposition de la barre des tâches écrite dans {file}"));
-            LogTaskbarSources(ids);
+            WriteLayout(TaskbarPins.Layout(pins));
+            LogTaskbarSources(pins);
 
-            // Stratégie « Disposition de l'écran de démarrage », côté machine et côté utilisateur : Windows la relit à
-            // chaque ouverture de session et l'applique si le fichier est plus récent que la dernière fois
+            Detail(StepNames.Taskbar, Lang.T("Applying the layout to this session...", "Application de la disposition à cette session..."));
+            var lookFailed = new List<RegistryChange>();
+            RefreshTaskbar(Path.Combine(LayoutDir, "Sauvegarde-barre-des-taches"), () => lookFailed = ApplyTaskbarLook());
+
+            var notInstalled = TaskbarPins.MissingShortcuts(pins);
+            foreach (var p in notInstalled)
+                Log.Warn(Lang.T($"{p.Name}: shortcut not found ({p.ExpandedLinkPath}), it will not be pinned", $"{p.Name} : raccourci introuvable ({p.ExpandedLinkPath}), il ne sera pas épinglé"));
+
+            // Les applis du Store (Terminal, Paramètres) n'ont pas de .lnk dans le dossier des épingles : pas vérifiables ici
+            var expected = pins.Where(p => !notInstalled.Contains(p)).ToList();
+            var missing = expected.Where(p => !p.IsStoreApp && !IsPinned(p, TaskbarPinsFolder)).ToList();
+            CheckConsoles(ids);
+            // Réessayée au prochain lancement : un réglage non écrit ne doit pas marquer l'étape comme faite
+            if (lookFailed.Any())
+                throw new StepNotDoneException(Lang.T($"Taskbar settings not applied: {string.Join(", ", lookFailed.Select(c => c.Name))} (see the log)",
+                                                      $"Réglages de la barre des tâches non appliqués : {string.Join(", ", lookFailed.Select(c => c.Name))} (voir le journal)"));
+            if (notInstalled.Any())
+                return Lang.T($"Not installed, so not pinned: {string.Join(", ", notInstalled.Select(p => p.Name))}", $"Non installé, donc pas épinglé : {string.Join(", ", notInstalled.Select(p => p.Name))}");
+            if (missing.Any())
+            {
+                Log.Warn(Lang.T($"Not pinned yet: {string.Join(", ", missing.Select(p => p.Name))}. Windows will apply the layout at the next sign-in (the final restart).",
+                                $"Pas encore épinglé : {string.Join(", ", missing.Select(p => p.Name))}. Windows appliquera la disposition à la prochaine ouverture de session (le redémarrage de fin)."));
+                return Lang.T("Layout saved: it will show after the restart", "Disposition enregistrée : elle s’affichera après le redémarrage");
+            }
+            Log.Ok(Lang.T($"Pinned: {string.Join(", ", expected.Select(p => p.Name))}", $"Épinglé : {string.Join(", ", expected.Select(p => p.Name))}"));
+            return null;
+        }
+
+        /// <summary>
+        /// Stratégie « Disposition de l'écran de démarrage », côté machine et côté utilisateur : Windows la relit à chaque ouverture de
+        /// session et l'applique si le fichier est plus récent que la dernière fois.
+        /// </summary>
+        private static void WriteLayout(string layout)
+        {
+            string file = LayoutFile;
+            Directory.CreateDirectory(LayoutDir);
+            File.WriteAllText(file, layout, new UTF8Encoding(false));
+            Log.Info(Lang.T($"Taskbar layout written to {file}", $"Disposition de la barre des tâches écrite dans {file}"));
+
             foreach (var root in new[] { Registry.LocalMachine, Registry.CurrentUser })
             {
                 using (var key = root.CreateSubKey(@"SOFTWARE\Policies\Microsoft\Windows\Explorer"))
@@ -687,40 +1043,22 @@ namespace RoboConfigurator.Core
                 }
                 catch (Exception ex) { Log.Error(Lang.T($"Copy to {shell}", $"Copie dans {shell}"), ex); }
             }
+        }
 
-            // Un profil existant garde ses épingles malgré la stratégie : elles sont sauvegardées puis effacées
-            Detail(StepNames.Taskbar, Lang.T("Applying the layout to this session...", "Application de la disposition à cette session..."));
+        /// <summary>
+        /// Un profil existant garde ses épingles malgré la stratégie : elles sont sauvegardées dans <paramref name="backup"/> puis
+        /// effacées, et l'explorateur est relancé pour appliquer la disposition.
+        /// </summary>
+        private static void RefreshTaskbar(string backup, Action beforeRestart = null)
+        {
             string pinned = TaskbarPinsFolder;
             Log.Info(Lang.T("Pins before: ", "Épingles avant : ") + PinnedList(pinned));
-            ResetTaskbarPins(pinned, Path.Combine(dir, "Sauvegarde-barre-des-taches"));
-            var lookFailed = ApplyTaskbarLook();
+            ResetTaskbarPins(pinned, backup);
+            beforeRestart?.Invoke();
             RestartExplorer();
 
             Thread.Sleep(8000);
             Log.Info(Lang.T("Pins after: ", "Épingles après : ") + PinnedList(pinned));
-
-            var notInstalled = TaskbarPins.MissingShortcuts(ids);
-            foreach (var p in notInstalled)
-                Log.Warn(Lang.T($"{p.Name}: shortcut not found ({p.ExpandedLinkPath}), it will not be pinned", $"{p.Name} : raccourci introuvable ({p.ExpandedLinkPath}), il ne sera pas épinglé"));
-
-            // Les applis du Store (Terminal, Paramètres) n'ont pas de .lnk dans le dossier des épingles : pas vérifiables ici
-            var expected = ids.Select(TaskbarPins.Find).Where(p => !notInstalled.Contains(p)).ToList();
-            var missing = expected.Where(p => !p.IsStoreApp && !IsPinned(p, pinned)).ToList();
-            CheckConsoles(ids);
-            // Réessayée au prochain lancement : un réglage non écrit ne doit pas marquer l'étape comme faite
-            if (lookFailed.Any())
-                throw new StepNotDoneException(Lang.T($"Taskbar settings not applied: {string.Join(", ", lookFailed.Select(c => c.Name))} (see the log)",
-                                                      $"Réglages de la barre des tâches non appliqués : {string.Join(", ", lookFailed.Select(c => c.Name))} (voir le journal)"));
-            if (notInstalled.Any())
-                return Lang.T($"Not installed, so not pinned: {string.Join(", ", notInstalled.Select(p => p.Name))}", $"Non installé, donc pas épinglé : {string.Join(", ", notInstalled.Select(p => p.Name))}");
-            if (missing.Any())
-            {
-                Log.Warn(Lang.T($"Not pinned yet: {string.Join(", ", missing.Select(p => p.Name))}. Windows will apply the layout at the next sign-in (the final restart).",
-                                $"Pas encore épinglé : {string.Join(", ", missing.Select(p => p.Name))}. Windows appliquera la disposition à la prochaine ouverture de session (le redémarrage de fin)."));
-                return Lang.T("Layout saved: it will show after the restart", "Disposition enregistrée : elle s’affichera après le redémarrage");
-            }
-            Log.Ok(Lang.T($"Pinned: {string.Join(", ", expected.Select(p => p.Name))}", $"Épinglé : {string.Join(", ", expected.Select(p => p.Name))}"));
-            return null;
         }
 
         private List<RegistryChange> ApplyTaskbarLook()
@@ -790,10 +1128,9 @@ namespace RoboConfigurator.Core
                                  "L'invite de commandes et PowerShell sont épinglés, mais pas côte à côte (ordre choisi dans la configuration)"));
         }
 
-        private static void LogTaskbarSources(IEnumerable<string> ids)
+        private static void LogTaskbarSources(List<TaskbarPin> pins)
         {
             string sep = Lang.T(": ", " : ");
-            var pins = TaskbarPins.Normalize(ids).Select(TaskbarPins.Find).ToList();
             foreach (var p in pins)
             {
                 if (p.LinkPath == null) { Log.Info($"  {p.Name}{sep}{(p.IsStoreApp ? p.AppUserModelId : p.DesktopAppId)}"); continue; }
@@ -1269,12 +1606,44 @@ namespace RoboConfigurator.Core
                             Lang.T($"Would create {FakeEdgeExe} and {FakeDllhostPaths[0]} (copy of cmd.exe), then delete them", $"Créerait {FakeEdgeExe} et {FakeDllhostPaths[0]} (copie de cmd.exe), puis les supprimerait"),
                         };
                     break;
+                case StepNames.FileConverter:
+                    string converter = FileConverterExe();
+                    actions = new[]
+                    {
+                        converter != null ? Lang.T($"File Converter already installed ({converter}): nothing would be done", $"File Converter déjà installé ({converter}) : rien ne serait fait")
+                        : !Environment.Is64BitOperatingSystem ? Lang.T("File Converter only exists for 64-bit Windows: not installed", "File Converter n'existe que pour Windows 64 bits : non installé")
+                        : NetFrameworkRelease() < NetFramework48 ? Lang.T("File Converter needs .NET Framework 4.8: the step would be retried at the next launch", "File Converter demande .NET Framework 4.8 : l'étape serait réessayée au prochain lancement")
+                        : Lang.T($"Would install File Converter {Payloads.FileConverterVersion} for every account (msiexec, silent)", $"Installerait File Converter {Payloads.FileConverterVersion} pour tous les comptes (msiexec, silencieux)"),
+                    };
+                    break;
+                case StepNames.FileManager:
+                    string rustyFiles = RustyFiles.Exe();
+                    actions = _config.FileManager == FileManagers.RustyFiles
+                        ? new[]
+                        {
+                            !SystemInfo.IsWin11 ? Lang.T("RustyFiles needs Windows 11: File Explorer would be kept", "RustyFiles demande Windows 11 : l'Explorateur serait gardé")
+                            : rustyFiles != null ? Lang.T($"RustyFiles already installed ({rustyFiles})", $"RustyFiles déjà installé ({rustyFiles})")
+                            : Lang.T($"Would install RustyFiles {Payloads.RustyFilesVersion} for this account", $"Installerait RustyFiles {Payloads.RustyFilesVersion} pour ce compte"),
+                            Lang.T("Would open folders and Win+E in RustyFiles, start it with Windows and add “File Explorer (classic)” to the Start menu",
+                                   "Ouvrirait les dossiers et Win+E dans RustyFiles, le démarrerait avec Windows et ajouterait « Explorateur de fichiers (classique) » au menu Démarrer"),
+                            _config.Has(StepNames.Taskbar) ? Lang.T("The Taskbar step would pin RustyFiles in place of File Explorer", "L'étape Barre des tâches épinglerait RustyFiles à la place de l'Explorateur")
+                            : File.Exists(LayoutFile) ? Lang.T("Would pin RustyFiles in place of File Explorer", "Épinglerait RustyFiles à la place de l'Explorateur")
+                            : Lang.T("No taskbar layout from this app: the pins would not be changed", "Pas de disposition de la barre des tâches posée par cette application : les épingles ne changeraient pas"),
+                        }
+                        : new[]
+                        {
+                            RustyFiles.IsDefault() ? Lang.T("Would give folders, Win+E and the taskbar pin back to File Explorer (RustyFiles stays installed)",
+                                                            "Rendrait les dossiers, Win+E et l'épingle à l'Explorateur (RustyFiles reste installé)")
+                                                   : Lang.T("File Explorer is already the file manager: nothing would be changed", "L'Explorateur est déjà le gestionnaire de fichiers : rien ne changerait"),
+                        };
+                    break;
                 case StepNames.Taskbar:
-                    LogTaskbarSources(_config.TaskbarPins);
+                    var simulatedPins = TaskbarPins.Resolve(_config.TaskbarPins, PinnedFileManager());
+                    LogTaskbarSources(simulatedPins);
                     CheckConsoles(TaskbarPins.Normalize(_config.TaskbarPins));
                     actions = new[]
                     {
-                        Lang.T("Would pin, in this order: ", "Épinglerait, dans cet ordre : ") + TaskbarPins.Names(_config.TaskbarPins),
+                        Lang.T("Would pin, in this order: ", "Épinglerait, dans cet ordre : ") + string.Join(", ", simulatedPins.Select(p => p.Name)),
                         Lang.T("Current pins: ", "Épingles actuelles : ") + PinnedList(TaskbarPinsFolder),
                         Lang.T("Would write the layout, save then clear the current pins, and restart File Explorer", "Écrirait la disposition, sauvegarderait puis effacerait les épingles actuelles, et relancerait l'explorateur"),
                     };
