@@ -1,7 +1,7 @@
 EN
-Fresh Windows install → one double-click on RoboConfigurator.exe → your apps, BatteryHub, 47 tweaks and dark theme, Edge gone, Office from Microsoft in your language, and a result page when it's done. New in v2.8: pick your taskbar pins and their order, with Command Prompt right next to PowerShell.
+Fresh Windows install → one double-click on RoboConfigurator.exe → your apps, 47 tweaks and dark theme, Edge gone, Office in your language. New in v2.9: pick your file manager — keep File Explorer or swap in RustyFiles for folders, Win+E and the taskbar, and switch back anytime — plus File Converter to convert any file from its right-click menu.
 
 FR
-Windows fraîchement installé → un double-clic sur RoboConfigurator.exe → tes applis, BatteryHub, 47 tweaks et thème sombre, Edge viré, Office de chez Microsoft dans ta langue, et une page de résultat à la fin. Nouveau en v2.8 : tu choisis les épingles de ta barre des tâches et leur ordre, avec l'invite de commandes juste à côté de PowerShell.
+Windows fraîchement installé → un double-clic sur RoboConfigurator.exe → tes applis, 47 tweaks et thème sombre, Edge viré, Office dans ta langue. Nouveau en v2.9 : tu choisis ton gestionnaire de fichiers — l'Explorateur, ou RustyFiles à sa place pour les dossiers, Win+E et la barre des tâches, et retour en arrière quand tu veux — et File Converter pour convertir n'importe quel fichier d'un clic droit.
 
 github.com/Robocnop/Robo-s-Ultimate-Windows-configurator
