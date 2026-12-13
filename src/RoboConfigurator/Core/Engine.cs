@@ -160,6 +160,7 @@ namespace RoboConfigurator.Core
                 // Déjà installé : l'étape vérifie seulement son démarrage avec Windows, inutile de télécharger l'installateur
                 if (step == StepNames.BatteryHub && BatteryHubExe() != null) continue;
                 if (step == StepNames.FileManager && (RustyFiles.Exe() != null || !SystemInfo.IsWin11)) continue;
+                if (step == StepNames.FileConverter && (FileConverterExe() != null || !Environment.Is64BitOperatingSystem)) continue;
                 _current = step;
                 Set(step, StepStatus.Downloading, Lang.T($"Preparing {payload.File}...", $"Préparation de {payload.File}..."));
                 try
@@ -282,6 +283,7 @@ namespace RoboConfigurator.Core
             {
                 case StepNames.Ninite: return Ninite();
                 case StepNames.BatteryHub: return BatteryHub();
+                case StepNames.FileConverter: return FileConverter();
                 case StepNames.CrapFixer: return CrapFixerStep();
                 case StepNames.Edge: return Edge();
                 case StepNames.FileManager: return FileManagerStep();
@@ -379,6 +381,64 @@ namespace RoboConfigurator.Core
                 Log.Warn(Lang.T($"Could not set BatteryHub to start with Windows: {ex.Message}", $"Impossible d'activer le démarrage de BatteryHub avec Windows : {ex.Message}"));
                 return Lang.T("BatteryHub is installed but does not start with Windows: enable it in its menu", "BatteryHub est installé mais ne démarre pas avec Windows : l'activer dans son menu");
             }
+        }
+
+        private static string FileConverterExe()
+        {
+            string exe = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), @"File Converter\FileConverter.exe");
+            return File.Exists(exe) ? exe : null;
+        }
+
+        /// <summary>Release de .NET Framework 4.8, demandé par le MSI de File Converter (condition de lancement).</summary>
+        private const int NetFramework48 = 528040;
+
+        private static int NetFrameworkRelease()
+        {
+            using (var key = Registry.LocalMachine.OpenSubKey(@"SOFTWARE\Microsoft\NET Framework Setup\NDP\v4\Full"))
+                return key?.GetValue("Release") is int release ? release : 0;
+        }
+
+        private string FileConverter()
+        {
+            const string key = StepNames.FileConverter;
+            string exe = FileConverterExe();
+            if (exe != null)
+            {
+                // Mises à jour proposées par l'appli elle-même : une version installée n'est pas remplacée
+                Log.Ok(Lang.T($"File Converter is already installed ({exe}, version {FileVersionInfo.GetVersionInfo(exe).ProductVersion})",
+                              $"File Converter est déjà installé ({exe}, version {FileVersionInfo.GetVersionInfo(exe).ProductVersion})"));
+                return null;
+            }
+            if (!Environment.Is64BitOperatingSystem)
+            {
+                Log.Warn(Lang.T("File Converter only exists for 64-bit Windows: not installed", "File Converter n'existe que pour Windows 64 bits : non installé"));
+                return Lang.T("File Converter only exists for 64-bit Windows.", "File Converter n’existe que pour Windows 64 bits.");
+            }
+            if (NetFrameworkRelease() < NetFramework48)
+                throw new StepNotDoneException(Lang.T("File Converter needs .NET Framework 4.8: install it with Windows Update, then run the app again",
+                                                      "File Converter demande .NET Framework 4.8 : l'installer avec Windows Update, puis relancer l'application"));
+
+            Detail(key, Lang.T($"Installing File Converter {Payloads.FileConverterVersion}...", $"Installation de File Converter {Payloads.FileConverterVersion}..."));
+            string msi = Path.Combine(_workDir, Payloads.FileConverter.File);
+            string setupLog = Path.Combine(_workDir, Lang.T("fileconverter-setup.log", "fileconverter-installation.log"));
+            int code = SystemInfo.Run(SystemInfo.SystemExe("msiexec.exe"), $"/i \"{msi}\" /qn /norestart /l*v \"{setupLog}\"", timeout: TimeSpan.FromMinutes(15));
+            // 1618 : une autre installation Windows Installer est en cours
+            if (code == 1618)
+                throw new StepNotDoneException(Lang.T("Another installation was in progress: File Converter will be installed at the next launch",
+                                                      "Une autre installation était en cours : File Converter sera installé au prochain lancement"));
+            exe = FileConverterExe();
+            if ((code != 0 && code != 3010) || exe == null)
+            {
+                if (File.Exists(setupLog))
+                    foreach (string l in File.ReadAllLines(setupLog).Where(l => l.Contains("Return value 3") || l.Contains("Error ")).Take(10))
+                        Log.Info($"[FileConverter-Setup] {l.Trim()}");
+                throw new Exception(Lang.T($"The File Converter installer returned code {code}{(exe == null ? " and FileConverter.exe is missing" : "")} (see {setupLog})",
+                                           $"L'installateur de File Converter a renvoyé le code {code}{(exe == null ? " et FileConverter.exe est absent" : "")} (voir {setupLog})"));
+            }
+            Log.Ok(Lang.T($"File Converter installed: {exe} (right-click a file > File Converter)", $"File Converter installé : {exe} (clic droit sur un fichier > File Converter)"));
+            // 3010 : redémarrage demandé par Windows Installer, celui de la fin suffit
+            if (code == 3010) Log.Info(Lang.T("Windows Installer asks for a restart to finish", "Windows Installer demande un redémarrage pour terminer"));
+            return null;
         }
 
         private string CrapFixerStep()
@@ -1545,6 +1605,16 @@ namespace RoboConfigurator.Core
                             Lang.T($"Would uninstall Edge {FileVersionInfo.GetVersionInfo(setup).FileVersion} with {setup}", $"Désinstallerait Edge {FileVersionInfo.GetVersionInfo(setup).FileVersion} avec {setup}"),
                             Lang.T($"Would create {FakeEdgeExe} and {FakeDllhostPaths[0]} (copy of cmd.exe), then delete them", $"Créerait {FakeEdgeExe} et {FakeDllhostPaths[0]} (copie de cmd.exe), puis les supprimerait"),
                         };
+                    break;
+                case StepNames.FileConverter:
+                    string converter = FileConverterExe();
+                    actions = new[]
+                    {
+                        converter != null ? Lang.T($"File Converter already installed ({converter}): nothing would be done", $"File Converter déjà installé ({converter}) : rien ne serait fait")
+                        : !Environment.Is64BitOperatingSystem ? Lang.T("File Converter only exists for 64-bit Windows: not installed", "File Converter n'existe que pour Windows 64 bits : non installé")
+                        : NetFrameworkRelease() < NetFramework48 ? Lang.T("File Converter needs .NET Framework 4.8: the step would be retried at the next launch", "File Converter demande .NET Framework 4.8 : l'étape serait réessayée au prochain lancement")
+                        : Lang.T($"Would install File Converter {Payloads.FileConverterVersion} for every account (msiexec, silent)", $"Installerait File Converter {Payloads.FileConverterVersion} pour tous les comptes (msiexec, silencieux)"),
+                    };
                     break;
                 case StepNames.FileManager:
                     string rustyFiles = RustyFiles.Exe();

@@ -14,6 +14,7 @@ namespace RoboConfigurator.Core
     {
         public const string Ninite = "Ninite";
         public const string BatteryHub = "BatteryHub";
+        public const string FileConverter = "FileConverter";
         public const string CrapFixer = "CrapFixer";
         public const string Edge = "Edge";
         public const string FileManager = "FileManager";
@@ -22,7 +23,7 @@ namespace RoboConfigurator.Core
         public const string Activation = "Activation";
 
         // FileManager avant Taskbar : l'épingle de RustyFiles demande son raccourci, créé par l'installation
-        public static readonly string[] All = { Ninite, BatteryHub, CrapFixer, Edge, FileManager, Taskbar, Office, Activation };
+        public static readonly string[] All = { Ninite, BatteryHub, FileConverter, CrapFixer, Edge, FileManager, Taskbar, Office, Activation };
 
         /// <summary>Nom affiché de l'étape (interface, journal, rapport) ; les identifiants ci-dessus restent internes.</summary>
         public static string Display(string step)
@@ -30,6 +31,7 @@ namespace RoboConfigurator.Core
             switch (step)
             {
                 case BatteryHub: return Lang.T("BatteryHub (wireless batteries)", "BatteryHub (batteries sans fil)");
+                case FileConverter: return "File Converter";
                 case Edge: return Lang.T("Uninstall Microsoft Edge", "Désinstaller Microsoft Edge");
                 case FileManager: return Lang.T("File manager", "Gestionnaire de fichiers");
                 case Taskbar: return Lang.T("Taskbar", "Barre des tâches");

@@ -41,6 +41,7 @@
 - **Barre des tâches** rangée comme vous le voulez : par défaut Explorateur, Firefox, Invite de commandes,
   PowerShell, Paramètres, Panneau de configuration.
 - **BatteryHub** : niveau de batterie des souris, casques et manettes sans fil dans la barre des tâches.
+- **File Converter** : convertir et compresser images, audio, vidéo et documents depuis leur menu clic droit.
 - **Gestionnaire de fichiers** au choix : l'Explorateur de Windows, ou [RustyFiles](https://github.com/gelenmedya/rustyfiles)
   à sa place (dossiers, Win+E, barre des tâches), l'Explorateur restant à portée de main. Changeable à tout moment.
 - **Office** installé depuis les serveurs officiels de Microsoft, dans la langue du PC, et **Windows activé** (clé
@@ -113,6 +114,7 @@ Une fois lancée, la configuration se déroule seule jusqu'à la fin : seul Nini
 |---|---|---|
 | **Ninite** | Installe les applis choisies dans **Applications** (par défaut 7-Zip, Chrome, Firefox, Foxit Reader et Notepad++) | Oui, cliquer sur **Close** à la fin |
 | **BatteryHub** | Installe [BatteryHub](https://github.com/imacnop/Wireless-Device-Battery-Monitor) pour le compte connecté (installation silencieuse, SHA-256 vérifié) et le lance avec Windows : niveau de batterie des souris, casques, claviers et manettes sans fil dans la barre des tâches. Passée s'il est déjà installé (il se met à jour tout seul) | Entièrement |
+| **File Converter** | Installe [File Converter](https://github.com/Tichau/FileConverter) pour tous les comptes (MSI officiel, signature et SHA-256 vérifiés, Windows 64 bits, demande .NET Framework 4.8) : convertir et compresser les fichiers depuis leur menu clic droit. Passée s'il est déjà installé | Entièrement |
 | **CrapFixer** | Applique les tweaks recommandés et le thème sombre, supprime les applis inutiles (Candy Crush, Skype, Bing News...) | Entièrement |
 | **Edge** | Désinstalle Edge avec son désinstalleur officiel (lancé par un processus renommé pour passer le blocage de Windows 11 24H2), WebView2 conservé | Entièrement |
 | **Gestionnaire de fichiers** | Selon le choix fait dans **Options**. **RustyFiles** (Windows 11) : l'installe pour le compte connecté (installateur officiel, SHA-256 vérifié ; passé s'il est déjà installé, il se met à jour tout seul), en fait le gestionnaire de fichiers (dossiers, Win+E, fenêtres de l'Explorateur ouvertes par les autres programmes), le lance avec Windows et le met à la place de l'Explorateur dans la barre des tâches ; **Explorateur de fichiers (classique)** est ajouté au menu Démarrer. **Explorateur** : rend tout cela à l'Explorateur si RustyFiles était en place (RustyFiles reste installé) | Entièrement |
@@ -134,8 +136,8 @@ fichiers**, choisir dans **Options**, puis **Démarrer** (désactiver **Redémar
 ligne :
 
 ```bat
-RoboConfigurator.exe -FileManager rustyfiles -Skip Ninite,BatteryHub,CrapFixer,Edge,Taskbar,Office,Activation
-RoboConfigurator.exe -FileManager explorer -Skip Ninite,BatteryHub,CrapFixer,Edge,Taskbar,Office,Activation
+RoboConfigurator.exe -FileManager rustyfiles -Skip Ninite,BatteryHub,FileConverter,CrapFixer,Edge,Taskbar,Office,Activation
+RoboConfigurator.exe -FileManager explorer -Skip Ninite,BatteryHub,FileConverter,CrapFixer,Edge,Taskbar,Office,Activation
 ```
 
 L'épingle change elle aussi si la barre des tâches a été posée par l'application (elle est alors verrouillée) ;
@@ -181,7 +183,7 @@ L'application, son journal et le rapport du poste sont en **français** quand Wi
 Les options pré-remplissent la configuration (depuis une invite de commandes ou un raccourci) :
 
 ```bat
-RoboConfigurator.exe -Skip Office,Activation   :: désactiver des étapes (Ninite, BatteryHub, CrapFixer, Edge, FileManager, Taskbar, Office, Activation)
+RoboConfigurator.exe -Skip Office,Activation   :: désactiver des étapes (Ninite, BatteryHub, FileConverter, CrapFixer, Edge, FileManager, Taskbar, Office, Activation)
 RoboConfigurator.exe -FileManager rustyfiles   :: gestionnaire de fichiers (explorer ou rustyfiles ; par défaut celui déjà en place)
 RoboConfigurator.exe -Apps 7zip,chrome,vlc     :: applis installées par Ninite (identifiants de ninite.com)
 RoboConfigurator.exe -Pins explorer,firefox,cmd,powershell   :: épingles de la barre des tâches, de gauche à droite (explorer, firefox, chrome, notepadplusplus, cmd, powershell, terminal, settings, controlpanel)

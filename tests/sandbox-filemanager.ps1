@@ -1,6 +1,6 @@
 ﻿# Étape Gestionnaire de fichiers dans Windows Sandbox : vrai exe, vraie installation de RustyFiles, sans toucher au PC.
 # Trois lancements à la suite, Démarrer cliqué par UI Automation :
-#   1. RustyFiles + Barre des tâches   2. retour à l'Explorateur (étape seule)   3. de nouveau RustyFiles (étape seule)
+#   1. File Converter + RustyFiles + Barre des tâches   2. retour à l'Explorateur (étape seule)   3. de nouveau RustyFiles (étape seule)
 # Après chacun : registre, réglages de RustyFiles, épingles, et ce qui s'ouvre vraiment (explorer.exe C:\Windows, raccourci classique).
 # Usage : powershell -ExecutionPolicy Bypass -File tests\sandbox-filemanager.ps1   (après build.ps1)
 # Résultats : tests\sandbox-filemanager-results\scenario.txt, et le journal de chaque lancement.
@@ -26,7 +26,7 @@ function Save($name, $steps, $manager) {
     $c.AutoRestart = $false; $c.CleanUp = $false; $c.OpenResultPage = $false
     $c.Save((Join-Path $Out $name))
 }
-Save 'config-1.json' @('FileManager', 'Taskbar') 'rustyfiles'
+Save 'config-1.json' @('FileConverter', 'FileManager', 'Taskbar') 'rustyfiles'
 Save 'config-2.json' @('FileManager') 'explorer'
 Save 'config-3.json' @('FileManager') 'rustyfiles'
 '@
@@ -98,7 +98,7 @@ function Run-App($n) {
     Get-ChildItem $work -Filter *.txt | Where-Object Name -match '^(journal|log)' | ForEach-Object { Copy-Item $_.FullName "$out\run-$n-$($_.Name)" }
     Get-ChildItem $work -Filter *.log -ErrorAction SilentlyContinue | ForEach-Object { Copy-Item $_.FullName "$out\run-$n-$($_.Name)" }
     $log = Get-ChildItem "$out\run-$n-*" -Filter *.txt | Select-Object -First 1
-    if ($log) { Select-String $log.FullName -Pattern 'Gestionnaire de fichiers|File manager|RustyFiles|Barre des tâches|Taskbar|ERREUR|ERROR|AVERT|WARN' | ForEach-Object { Note "  log: $($_.Line)" } }
+    if ($log) { Select-String $log.FullName -Pattern 'Gestionnaire de fichiers|File manager|RustyFiles|File Converter|fileconverter|Barre des tâches|Taskbar|ERREUR|ERROR|AVERT|WARN' | ForEach-Object { Note "  log: $($_.Line)" } }
     $proc.CloseMainWindow() | Out-Null
     if (-not $proc.WaitForExit(10000)) { $proc.Kill() }
 }
@@ -107,6 +107,8 @@ function Command($verb) { (Get-ItemProperty "HKCU:\Software\Classes\$verb\comman
 
 function Check($n) {
     Note "----- État après le lancement $n -----"
+    $converter = 'C:\Program Files\File Converter\FileConverter.exe'
+    Note "File Converter : $(if (Test-Path $converter) { (Get-Item $converter).VersionInfo.ProductVersion } else { 'absent' }) ; menu clic droit : [$((Get-ChildItem -LiteralPath 'Registry::HKEY_CLASSES_ROOT\*\shellex\ContextMenuHandlers' -ErrorAction SilentlyContinue | Where-Object PSChildName -match 'onvert' | ForEach-Object PSChildName) -join ', ')]"
     Note "Folder\shell\open = $(Command 'Folder\shell\open')"
     Note "Folder\shell\explore = $(Command 'Folder\shell\explore')"
     Note "Win+E = $(Command 'CLSID\{52205fd8-5dfb-447d-801a-d0b52f2e83e1}\shell\opennewwindow')"
@@ -127,7 +129,12 @@ function Check($n) {
     $apps = New-Object -ComObject Shell.Application
     $apps.Windows() | ForEach-Object { $_.Quit() }
     Start-Process explorer.exe -ArgumentList 'C:\Windows'
-    Start-Sleep 8
+    # Jusqu'à 20 s : la fenêtre apparaît soit dans l'Explorateur, soit dans RustyFiles
+    for ($i = 0; $i -lt 20; $i++) {
+        Start-Sleep 1
+        if ($apps.Windows().Count -gt 0 -or (Get-Process rustyfiles -ErrorAction SilentlyContinue | Where-Object MainWindowTitle -match 'Windows')) { break }
+    }
+    Start-Sleep 2
     Note "explorer.exe C:\Windows -> fenêtres Explorateur : [$(($apps.Windows() | ForEach-Object LocationName) -join ', ')] ; RustyFiles : [$((Get-Process rustyfiles -ErrorAction SilentlyContinue | ForEach-Object MainWindowTitle | Where-Object { $_ }) -join ', ')]"
     $apps.Windows() | ForEach-Object { $_.Quit() }
     $classic = Get-ChildItem "$env:APPDATA\Microsoft\Windows\Start Menu\Programs" -Filter '*(cl*).lnk' -ErrorAction SilentlyContinue | Select-Object -First 1

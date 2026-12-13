@@ -74,6 +74,13 @@ namespace RoboConfigurator.Core
             $"https://github.com/imacnop/Wireless-Device-Battery-Monitor/releases/download/v{BatteryHubVersion}/BatteryHub-Setup-{BatteryHubVersion}.exe",
             sha256: "3c9c26ae0c305897dc62ac493524e27d5994e36198499c2b806a4275f9940509");
 
+        // MSI signé ; empreinte publiée par GitHub pour la version, relevée le 13/12/2026. Il n'existe qu'en x64.
+        public const string FileConverterVersion = "2.2";
+        public const string FileConverterSigner = "Open Source Developer, Allard Adrien";
+        public static readonly Payload FileConverter = new Payload($"FileConverter-{FileConverterVersion}-x64-setup.msi",
+            $"https://github.com/Tichau/FileConverter/releases/download/v{FileConverterVersion}/FileConverter-{FileConverterVersion}-x64-setup.msi",
+            FileConverterSigner, "78bb9755b35a94e59a72f299b6b63b5da472deb5c2b03ce016e5fe9f116a3554");
+
         // Installateur non signé (Velopack) : empreintes publiées par GitHub pour les fichiers de la version, relevées le 13/12/2026.
         // Version figée pour pouvoir la vérifier ; RustyFiles se met ensuite à jour tout seul.
         public const string RustyFilesVersion = "1.2.1";
@@ -97,6 +104,7 @@ namespace RoboConfigurator.Core
                     return NiniteApps.IsDefault(config.NiniteApps) ? Ninite
                          : new Payload(NiniteApps.FileName(config.NiniteApps), NiniteApps.Url(config.NiniteApps), NiniteSigner);
                 case StepNames.BatteryHub: return BatteryHub;
+                case StepNames.FileConverter: return FileConverter;
                 case StepNames.CrapFixer: return CrapFixer;
                 case StepNames.Office: return OfficeFor(config);
                 default: return null;
@@ -256,7 +264,11 @@ namespace RoboConfigurator.Core
             switch (Path.GetExtension(payload.File).ToLowerInvariant())
             {
                 case ".exe":
-                    if (head.Length < 2 || head[0] != 'M' || head[1] != 'Z') throw NotTheFile(head, Lang.T("not a Windows program", "ce n'est pas un programme Windows"));
+                case ".msi":
+                    bool msi = Path.GetExtension(payload.File).Equals(".msi", StringComparison.OrdinalIgnoreCase);
+                    if (msi ? !head.Take(8).SequenceEqual(MsiHeader) : head.Length < 2 || head[0] != 'M' || head[1] != 'Z')
+                        throw NotTheFile(head, msi ? Lang.T("not a Windows Installer package", "ce n'est pas un paquet Windows Installer")
+                                                   : Lang.T("not a Windows program", "ce n'est pas un programme Windows"));
                     if (payload.Signer == null) { check = Lang.T("format checked", "format vérifié"); break; }
                     string signer = Signature.VerifiedSigner(path);
                     if (!signer.Equals(payload.Signer, StringComparison.OrdinalIgnoreCase))
@@ -288,6 +300,9 @@ namespace RoboConfigurator.Core
             }
             return check;
         }
+
+        // En-tête des fichiers composés OLE, le format des .msi
+        private static readonly byte[] MsiHeader = { 0xD0, 0xCF, 0x11, 0xE0, 0xA1, 0xB1, 0x1A, 0xE1 };
 
         private static InvalidPayloadException NotTheFile(byte[] head, string reason) =>
             new InvalidPayloadException(LooksLikeHtml(head) ? Lang.T("a web page was received instead of the file (expired link or server error)",
