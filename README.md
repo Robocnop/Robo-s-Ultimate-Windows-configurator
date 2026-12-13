@@ -41,6 +41,8 @@
 - **Taskbar** sorted the way you choose: by default File Explorer, Firefox, Command Prompt, PowerShell,
   Settings, Control Panel.
 - **BatteryHub**: battery level of wireless mice, headsets and controllers on the taskbar.
+- **File manager** of your choice: Windows' File Explorer, or [RustyFiles](https://github.com/gelenmedya/rustyfiles)
+  in its place (folders, Win+E, taskbar) with File Explorer still at hand. Can be switched at any time.
 - **Office** installed from Microsoft's official servers, in the PC's language, and **Windows activated** (key
   provided or the BIOS OEM key).
 - **PC report** on the desktop and a **result page** opened in the browser, PC renaming, clean-up and restart.
@@ -72,8 +74,8 @@ from the menu on the left:
   PowerShell, Terminal, Settings, Control Panel). Command Prompt sits right next to PowerShell by default.
   Below the pins: alignment, search, Task view button and widgets (each can be left unchanged). **Add a shortcut...**
   pins any other app from its Start menu shortcut.
-- **Options**: CrapFixer tweaks (recommended or all), Windows key and edition, Office version and language, result
-  page, restart and clean-up at the end.
+- **Options**: CrapFixer tweaks (recommended or all), file manager (File Explorer or RustyFiles), Windows key and
+  edition, Office version and language, result page, restart and clean-up at the end.
 
 **Export** / **Import** (bottom left) save these settings to a file and load them on the next PC; the PC name and
 Windows key are never exported.
@@ -109,6 +111,7 @@ shows its progress, and a detailed log is available in the app.
 | **BatteryHub** | Installs [BatteryHub](https://github.com/imacnop/Wireless-Device-Battery-Monitor) for the signed-in account (silent install, SHA-256 checked) and starts it with Windows: battery level of wireless mice, headsets, keyboards and controllers on the taskbar. Skipped if already installed (it updates itself) | Fully |
 | **CrapFixer** | Applies the recommended tweaks and dark theme, removes bloatware (Candy Crush, Skype, Bing News...) | Fully |
 | **Edge** | Uninstalls Edge with its official uninstaller (started through a renamed process to get past the Windows 11 24H2 block), WebView2 kept | Fully |
+| **File manager** | As chosen in **Options**. **RustyFiles** (Windows 11): installs it for the signed-in account (official installer, SHA-256 checked; skipped if already installed, it updates itself), makes it the file manager (folders, Win+E, File Explorer windows opened by other programs), starts it with Windows and puts it in File Explorer's place on the taskbar; **File Explorer (classic)** is added to the Start menu. **File Explorer**: gives all of this back to File Explorer if RustyFiles was in place (RustyFiles stays installed) | Fully |
 | **Taskbar** | Pins what is chosen in **Taskbar**, in that order (by default File Explorer, Firefox, Command Prompt, PowerShell, Settings, Control Panel; the Windows pins are removed). Applied right away to the current session (previous pins are backed up), and for every account at sign-in | Fully |
 | **Office** | Downloads Microsoft's official Click-to-Run installer (the links listed by [massgrave.dev](https://massgrave.dev/office_c2r_links), Microsoft signature checked): Microsoft 365 Apps by default, or Office 2024 / 2021, in the language of Windows (or the one chosen), 64-bit on 64-bit Windows. Then waits for the installation to finish | Fully |
 | **Activation** | Optionally switches Windows Home to Pro first (restart, then run the app again). If Windows is not activated: installs the key provided, otherwise the OEM key stored in the BIOS (branded PCs) | Yes |
@@ -116,6 +119,23 @@ shows its progress, and a detailed log is available in the app.
 For CrapFixer, the app reads its `Wintweak2.ini` and `Winappx.ini` files directly and applies the entries
 that are selected by default in CrapFixer. Updating the CrapFixer archive on the Nextcloud is therefore
 enough to update the tweaks.
+
+### Switching file manager
+
+With RustyFiles, Windows' File Explorer stays available: **File Explorer (classic)** in the Start menu opens it on
+“This PC” (or `explorer.exe ::{20D04FE0-3AEA-1069-A2D8-08002B30309D}`).
+
+To switch from one to the other at any time, run the app again, keep only the **File manager** step, choose in
+**Options**, then **Start** (turn off **Restart when done**, not needed here). Or in one line:
+
+```bat
+RoboConfigurator.exe -FileManager rustyfiles -Skip Ninite,BatteryHub,CrapFixer,Edge,Taskbar,Office,Activation
+RoboConfigurator.exe -FileManager explorer -Skip Ninite,BatteryHub,CrapFixer,Edge,Taskbar,Office,Activation
+```
+
+The pin changes too if the taskbar was set by the app (it is then locked); otherwise, pin RustyFiles from the Start
+menu. The choice applies to the account that runs the app. Without `-FileManager`, the app offers the file manager
+already in place: a run with the default settings does not change it.
 
 ### When it's done
 
@@ -154,7 +174,8 @@ The app, its log and the PC report are in **English**, or in **French** when Win
 The options pre-fill the settings (from a command prompt or a shortcut):
 
 ```bat
-RoboConfigurator.exe -Skip Office,Activation   :: turn steps off (Ninite, BatteryHub, CrapFixer, Edge, Taskbar, Office, Activation)
+RoboConfigurator.exe -Skip Office,Activation   :: turn steps off (Ninite, BatteryHub, CrapFixer, Edge, FileManager, Taskbar, Office, Activation)
+RoboConfigurator.exe -FileManager rustyfiles   :: file manager (explorer or rustyfiles; by default the one already in place)
 RoboConfigurator.exe -Apps 7zip,chrome,vlc     :: apps installed by Ninite (ninite.com identifiers)
 RoboConfigurator.exe -Pins explorer,firefox,cmd,powershell   :: taskbar pins, left to right (explorer, firefox, chrome, notepadplusplus, cmd, powershell, terminal, settings, controlpanel)
 RoboConfigurator.exe -AllTweaks                :: select ALL CrapFixer tweaks, not just the recommended ones

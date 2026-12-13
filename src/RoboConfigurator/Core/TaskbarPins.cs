@@ -77,6 +77,25 @@ namespace RoboConfigurator.Core
 
         public static readonly string[] Default = { "explorer", "firefox", "cmd", "powershell", "settings", "controlpanel" };
 
+        public const string ExplorerId = "explorer";
+
+        /// <summary>Raccourci créé par l'installateur de RustyFiles (Velopack, pour le compte seul).</summary>
+        public static readonly TaskbarPin RustyFilesPin = TaskbarPin.Link(FileManagers.RustyFiles, "RustyFiles", "RustyFiles", UserPrograms + @"\rustyfiles.lnk");
+
+        /// <summary>Épingles à poser : celle de l'Explorateur représente le gestionnaire de fichiers choisi.</summary>
+        public static List<TaskbarPin> Resolve(IEnumerable<string> ids, string fileManager) =>
+            Normalize(ids).Select(id => id == ExplorerId && fileManager == FileManagers.RustyFiles ? RustyFilesPin : Find(id)).ToList();
+
+        /// <summary>
+        /// Remplace l'épingle d'un gestionnaire de fichiers par celle de l'autre dans une disposition déjà écrite, sans toucher aux
+        /// autres épingles ni à leur ordre. Renvoie la disposition telle quelle si elle n'en contient pas.
+        /// </summary>
+        public static string SwitchFileManager(string layout, string fileManager)
+        {
+            string explorer = Find(ExplorerId).XmlElement, rustyFiles = RustyFilesPin.XmlElement;
+            return fileManager == FileManagers.RustyFiles ? layout.Replace(explorer, rustyFiles) : layout.Replace(rustyFiles, explorer);
+        }
+
         public const string CustomPrefix = "lnk:";
 
         public static TaskbarPin Find(string id)
@@ -106,9 +125,11 @@ namespace RoboConfigurator.Core
         /// <summary>
         /// Disposition de la barre des tâches dans l'ordre donné. « Replace » retire les épingles par défaut de Windows (Edge, Store...).
         /// </summary>
-        public static string Layout(IEnumerable<string> ids)
+        public static string Layout(IEnumerable<string> ids, string fileManager = FileManagers.Explorer) => Layout(Resolve(ids, fileManager));
+
+        public static string Layout(IEnumerable<TaskbarPin> resolved)
         {
-            var pins = Normalize(ids).Select(Find).Select(p => "        " + p.XmlElement);
+            var pins = resolved.Select(p => "        " + p.XmlElement);
             return
 @"<?xml version=""1.0"" encoding=""utf-8""?>
 <LayoutModificationTemplate
@@ -129,8 +150,10 @@ namespace RoboConfigurator.Core
         }
 
         /// <summary>Épingles dont le raccourci manque sur ce PC (appli pas installée) : Windows les ignorerait sans rien dire.</summary>
-        public static List<TaskbarPin> MissingShortcuts(IEnumerable<string> ids) =>
-            Normalize(ids).Select(Find).Where(p => p.LinkPath != null && !File.Exists(p.ExpandedLinkPath)).ToList();
+        public static List<TaskbarPin> MissingShortcuts(IEnumerable<string> ids) => MissingShortcuts(Normalize(ids).Select(Find));
+
+        public static List<TaskbarPin> MissingShortcuts(IEnumerable<TaskbarPin> pins) =>
+            pins.Where(p => p.LinkPath != null && !File.Exists(p.ExpandedLinkPath)).ToList();
     }
 
     /// <summary>Réglages d'apparence de la barre des tâches ; "" = laisser le réglage de Windows.</summary>

@@ -99,10 +99,23 @@ namespace RoboConfigurator
 
         public TaskbarPin Pin { get; }
         public string Name => Pin.Name;
-        public string Hint => Pin.IsStoreApp || Pin.LinkPath == null ? Lang.T("Built into Windows", "Intégré à Windows")
+        private string _fileManagerHint;
+        /// <summary>Remplace l'indication de l'épingle de l'Explorateur quand un autre gestionnaire de fichiers est choisi.</summary>
+        public string FileManagerHint
+        {
+            get => _fileManagerHint;
+            set
+            {
+                if (_fileManagerHint == value) return;
+                _fileManagerHint = value;
+                PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(Hint)));
+            }
+        }
+
+        public string Hint => FileManagerHint ?? (Pin.IsStoreApp || Pin.LinkPath == null ? Lang.T("Built into Windows", "Intégré à Windows")
                             : !System.IO.File.Exists(Pin.ExpandedLinkPath) ? Lang.T("Not installed yet: pinned only if a step installs it (Ninite...)", "Pas encore installé : épinglé seulement si une étape l’installe (Ninite...)")
                             : Pin.Id.StartsWith(TaskbarPins.CustomPrefix) ? Pin.ExpandedLinkPath
-                            : Lang.T("Installed", "Installé");
+                            : Lang.T("Installed", "Installé"));
 
         private bool _isSelected;
         public bool IsSelected

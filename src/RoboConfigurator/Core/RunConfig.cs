@@ -16,11 +16,13 @@ namespace RoboConfigurator.Core
         public const string BatteryHub = "BatteryHub";
         public const string CrapFixer = "CrapFixer";
         public const string Edge = "Edge";
+        public const string FileManager = "FileManager";
         public const string Taskbar = "Taskbar";
         public const string Office = "Office";
         public const string Activation = "Activation";
 
-        public static readonly string[] All = { Ninite, BatteryHub, CrapFixer, Edge, Taskbar, Office, Activation };
+        // FileManager avant Taskbar : l'épingle de RustyFiles demande son raccourci, créé par l'installation
+        public static readonly string[] All = { Ninite, BatteryHub, CrapFixer, Edge, FileManager, Taskbar, Office, Activation };
 
         /// <summary>Nom affiché de l'étape (interface, journal, rapport) ; les identifiants ci-dessus restent internes.</summary>
         public static string Display(string step)
@@ -29,6 +31,7 @@ namespace RoboConfigurator.Core
             {
                 case BatteryHub: return Lang.T("BatteryHub (wireless batteries)", "BatteryHub (batteries sans fil)");
                 case Edge: return Lang.T("Uninstall Microsoft Edge", "Désinstaller Microsoft Edge");
+                case FileManager: return Lang.T("File manager", "Gestionnaire de fichiers");
                 case Taskbar: return Lang.T("Taskbar", "Barre des tâches");
                 case Office: return "Microsoft Office";
                 case Activation: return Lang.T("Windows activation", "Activation de Windows");
@@ -37,6 +40,12 @@ namespace RoboConfigurator.Core
         }
 
         public static string Display(IEnumerable<string> steps) => string.Join(", ", steps.Select(Display));
+
+        /// <summary>
+        /// Ligne de etapes-terminees.txt. Celle du gestionnaire de fichiers porte le choix appliqué : relancer l'application avec
+        /// l'autre choix doit refaire l'étape, pas la passer comme déjà faite.
+        /// </summary>
+        public static string StateKey(string step, string fileManager) => step == FileManager ? $"{FileManager}:{fileManager}" : step;
     }
 
     /// <summary>Choix faits dans l'assistant, enregistrés pour reprendre après une interruption.</summary>
@@ -66,6 +75,8 @@ namespace RoboConfigurator.Core
         [DataMember] public string TaskbarSearch { get; set; } = "";
         [DataMember] public string TaskbarTaskView { get; set; } = "";
         [DataMember] public string TaskbarWidgets { get; set; } = "";
+        /// <summary>Valeurs de <see cref="FileManagers"/>.</summary>
+        [DataMember] public string FileManager { get; set; } = FileManagers.Explorer;
         [DataMember] public string OfficeProduct { get; set; } = OfficeChoice.DefaultProduct;
         /// <summary>"" = langue de Windows.</summary>
         [DataMember] public string OfficeLanguage { get; set; } = OfficeChoice.AutoLanguage;
@@ -110,6 +121,8 @@ namespace RoboConfigurator.Core
                 config.TaskbarSearch = TaskbarLook.Normalize(TaskbarLook.SearchModes, config.TaskbarSearch);
                 config.TaskbarTaskView = TaskbarLook.Normalize(TaskbarLook.ShowHide, config.TaskbarTaskView);
                 config.TaskbarWidgets = TaskbarLook.Normalize(TaskbarLook.ShowHide, config.TaskbarWidgets);
+                // Absent des configurations antérieures à la v2.9.0
+                config.FileManager = FileManagers.Normalize(config.FileManager) ?? FileManagers.Explorer;
                 config.OfficeProduct = OfficeChoice.NormalizeProduct(config.OfficeProduct);
                 config.OfficeLanguage = OfficeChoice.NormalizeLanguage(config.OfficeLanguage) ?? OfficeChoice.AutoLanguage;
                 return config;
@@ -200,6 +213,13 @@ namespace RoboConfigurator.Core
             bool newLine = File.Exists(_file) && new FileInfo(_file).Length > 0 && !File.ReadAllText(_file).EndsWith("\n");
             File.AppendAllText(_file, (newLine ? Environment.NewLine : "") + step + Environment.NewLine);
         }
+
+        public void Forget(string step)
+        {
+            if (!File.Exists(_file)) return;
+            var lines = File.ReadAllLines(_file);
+            if (lines.Any(l => l.Trim() == step)) File.WriteAllLines(_file, lines.Where(l => l.Trim() != step));
+        }
     }
 
     public sealed class Options
@@ -213,6 +233,8 @@ namespace RoboConfigurator.Core
         public string Edition { get; private set; } = Editions.Keep;
         public string[] Apps { get; private set; } = NiniteApps.Default.ToArray();
         public string[] Pins { get; private set; } = TaskbarPins.Default.ToArray();
+        /// <summary>null = pas d'option -FileManager : le choix par défaut suit l'état du PC.</summary>
+        public string FileManager { get; private set; }
         /// <summary>-SimulateFail : étape -> façon d'échouer (fail, download, restart, notdone), en mode simulation seulement.</summary>
         public Dictionary<string, string> SimulateFail { get; } = new Dictionary<string, string>();
         public List<string> Errors { get; } = new List<string>();
@@ -249,6 +271,16 @@ namespace RoboConfigurator.Core
                                                 $"Épingle inconnue pour -Pins : « {unknown} ». Valeurs possibles : {string.Join(", ", TaskbarPins.All.Select(p => p.Id))}"));
                         if (TaskbarPins.Normalize(pins).Length > 0) o.Pins = TaskbarPins.Normalize(pins);
                         else o.Errors.Add(Lang.T("-Pins needs at least one known pin: the default pins are kept", "-Pins demande au moins une épingle connue : les épingles par défaut sont gardées"));
+                        break;
+                    case "filemanager":
+                        string manager = Next();
+                        o.FileManager = FileManagers.Normalize(manager);
+                        if (o.FileManager == null || manager.Trim().Length == 0)
+                        {
+                            o.FileManager = null;
+                            o.Errors.Add(Lang.T($"Unknown file manager for -FileManager: “{manager}”. Possible values: {string.Join(", ", FileManagers.All)}",
+                                                $"Gestionnaire de fichiers inconnu pour -FileManager : « {manager} ». Valeurs possibles : {string.Join(", ", FileManagers.All)}"));
+                        }
                         break;
                     case "alltweaks": o.AllTweaks = true; break;
                     case "windowskey":

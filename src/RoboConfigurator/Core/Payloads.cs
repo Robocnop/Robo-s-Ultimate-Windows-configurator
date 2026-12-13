@@ -74,10 +74,24 @@ namespace RoboConfigurator.Core
             $"https://github.com/imacnop/Wireless-Device-Battery-Monitor/releases/download/v{BatteryHubVersion}/BatteryHub-Setup-{BatteryHubVersion}.exe",
             sha256: "3c9c26ae0c305897dc62ac493524e27d5994e36198499c2b806a4275f9940509");
 
+        // Installateur non signé (Velopack) : empreintes publiées par GitHub pour les fichiers de la version, relevées le 13/12/2026.
+        // Version figée pour pouvoir la vérifier ; RustyFiles se met ensuite à jour tout seul.
+        public const string RustyFilesVersion = "1.2.1";
+        private const string RustyFilesRelease = "https://github.com/gelenmedya/rustyfiles/releases/download/v" + RustyFilesVersion + "/";
+        public static readonly Payload RustyFiles = new Payload($"rustyfiles-{RustyFilesVersion}-win-Setup.exe", RustyFilesRelease + "rustyfiles-win-Setup.exe",
+            sha256: "48e1c0f48772fc23fb973161bdff1c13e55c7d3d3a848edc9e98cf9eb3c6f72e");
+        public static readonly Payload RustyFilesArm64 = new Payload($"rustyfiles-{RustyFilesVersion}-win-arm64-Setup.exe", RustyFilesRelease + "rustyfiles-win-arm64-Setup.exe",
+            sha256: "a0bea789dc67b999c693604c0de8480887675f31ac3d36028ba5fc13420b23f0");
+
+        public static Payload RustyFilesFor(System.Runtime.InteropServices.Architecture os) =>
+            os == System.Runtime.InteropServices.Architecture.Arm64 ? RustyFilesArm64 : RustyFiles;
+
         public static Payload ForStep(string step, RunConfig config)
         {
             switch (step)
             {
+                case StepNames.FileManager:
+                    return config.FileManager == FileManagers.RustyFiles ? RustyFilesFor(System.Runtime.InteropServices.RuntimeInformation.OSArchitecture) : null;
                 // Seule la sélection par défaut peut être intégrée à l'exe en Ninite.exe
                 case StepNames.Ninite:
                     return NiniteApps.IsDefault(config.NiniteApps) ? Ninite

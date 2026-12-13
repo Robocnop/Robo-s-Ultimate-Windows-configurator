@@ -17,4 +17,5 @@ tests/*/bin/
 tests/*/obj/
 
 # Résultats des tests dans Windows Sandbox
+tests/sandbox-filemanager-results/
 tests/sandbox-results/

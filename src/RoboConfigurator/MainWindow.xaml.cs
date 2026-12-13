@@ -75,6 +75,7 @@ namespace RoboConfigurator
                 new StepItem(StepNames.BatteryHub, StepNames.Display(StepNames.BatteryHub), Lang.T($"Installs BatteryHub {Payloads.BatteryHubVersion}: battery level of wireless mice, headsets, keyboards and controllers on the taskbar. Starts with Windows.", $"Installe BatteryHub {Payloads.BatteryHubVersion} : niveau de batterie des souris, casques, claviers et manettes sans fil dans la barre des tâches. Démarre avec Windows."), SymbolRegular.Battery1024),
                 new StepItem(StepNames.CrapFixer, "CrapFixer", Lang.T("Applies the recommended tweaks and dark theme, removes bloatware (Candy Crush, Bing News...).", "Applique les tweaks recommandés et le thème sombre, supprime les applis inutiles (Candy Crush, Bing News...)."), SymbolRegular.Broom24),
                 new StepItem(StepNames.Edge, StepNames.Display(StepNames.Edge), Lang.T("Edge's official uninstaller, started so that Windows 11 24H2 does not block it. WebView2 is kept.", "Désinstalleur officiel d'Edge, lancé de façon à ne pas être bloqué par Windows 11 24H2. WebView2 est conservé."), SymbolRegular.Globe24),
+                new StepItem(StepNames.FileManager, StepNames.Display(StepNames.FileManager), "", SymbolRegular.Folder24),
                 new StepItem(StepNames.Taskbar, StepNames.Display(StepNames.Taskbar), "", SymbolRegular.Pin24),
                 new StepItem(StepNames.Office, StepNames.Display(StepNames.Office), Lang.T("Installs Office and waits for the installation to finish.", "Installe Office et attend la fin de l'installation."), SymbolRegular.Document24),
                 new StepItem(StepNames.Activation, StepNames.Display(StepNames.Activation), Lang.T("If Windows is not activated: the key entered, otherwise the BIOS OEM key, otherwise the activation script.", "Si Windows n'est pas activé : clé saisie, sinon clé OEM du BIOS, sinon script d'activation."), SymbolRegular.ShieldCheckmark24),
@@ -102,6 +103,11 @@ namespace RoboConfigurator
             PcNameText.Text = Environment.MachineName;
             NewNameBox.PlaceholderText = Environment.MachineName;
             if (options.Simulation) SimulationBadge.Visibility = Visibility.Visible;
+            if (!SystemInfo.IsWin11)
+            {
+                RustyFilesItem.IsEnabled = false;
+                RustyFilesItem.Content = Lang.T("RustyFiles (Windows 11 only)", "RustyFiles (Windows 11 uniquement)");
+            }
             InitOfficeChoices();
             LoadConfig();
 
@@ -155,6 +161,7 @@ namespace RoboConfigurator
                 CleanUpOnError = _options.ForceCleanUp,
                 NiniteApps = _options.Apps,
                 TaskbarPins = _options.Pins,
+                FileManager = _options.FileManager ?? FileManagerInPlace(),
             };
             if (_options.Errors.Any())
                 ShowMessage(ConfigMessage, InfoBarSeverity.Error, Lang.T("Command-line options ignored", "Options de lancement ignorées"), string.Join("\n", _options.Errors));
@@ -181,8 +188,31 @@ namespace RoboConfigurator
             SearchBox.SelectedIndex = IndexOr0(TaskbarLook.SearchModes, config.TaskbarSearch);
             TaskViewBox.SelectedIndex = IndexOr0(TaskbarLook.ShowHide, config.TaskbarTaskView);
             WidgetsBox.SelectedIndex = IndexOr0(TaskbarLook.ShowHide, config.TaskbarWidgets);
+            // Windows 10 : RustyFiles n'y est pas proposé, une configuration importée garde l'Explorateur
+            FileManagerBox.SelectedIndex = SystemInfo.IsWin11 ? IndexOr0(FileManagers.All, config.FileManager) : 0;
             SelectApps(config.NiniteApps);
             SelectPins(config.TaskbarPins);
+        }
+
+        private string SelectedFileManager => FileManagers.All[Math.Max(0, FileManagerBox.SelectedIndex)];
+
+        /// <summary>Choix par défaut : un lancement avec les réglages par défaut ne doit pas changer le gestionnaire déjà en place.</summary>
+        private static string FileManagerInPlace() => SystemInfo.IsWin11 && RustyFiles.IsDefault() ? FileManagers.RustyFiles : FileManagers.Explorer;
+
+        private void OnFileManagerChanged(object sender, System.Windows.Controls.SelectionChangedEventArgs e)
+        {
+            // Appelé pendant InitializeComponent, avant que la liste des étapes existe
+            if (_items == null) return;
+            bool rustyFiles = SelectedFileManager == FileManagers.RustyFiles;
+            _items[StepNames.FileManager].AlreadyDone = _state.IsDone(StepNames.StateKey(StepNames.FileManager, SelectedFileManager));
+            _items[StepNames.FileManager].Description = rustyFiles
+                ? Lang.T($"Installs RustyFiles {Payloads.RustyFilesVersion} for this account and makes it the file manager: folders and Win+E open in it, it starts with Windows and takes File Explorer’s place on the taskbar. “File Explorer (classic)” in the Start menu still opens Windows’ own.",
+                         $"Installe RustyFiles {Payloads.RustyFilesVersion} pour ce compte et en fait le gestionnaire de fichiers : les dossiers et Win+E s’ouvrent dedans, il démarre avec Windows et prend la place de l’Explorateur dans la barre des tâches. « Explorateur de fichiers (classique) » dans le menu Démarrer ouvre toujours celui de Windows.")
+                : Lang.T("Keeps Windows’ File Explorer. If RustyFiles was the file manager, gives folders, Win+E and the taskbar pin back to File Explorer (RustyFiles stays installed).",
+                         "Garde l’Explorateur de Windows. Si RustyFiles était le gestionnaire de fichiers, rend les dossiers, Win+E et l’épingle à l’Explorateur (RustyFiles reste installé).");
+            foreach (var pin in _pins.Where(p => p.Pin.Id == TaskbarPins.ExplorerId))
+                pin.FileManagerHint = rustyFiles ? Lang.T("Pins RustyFiles, the file manager chosen in Options", "Épingle RustyFiles, le gestionnaire de fichiers choisi dans Options") : null;
+            UpdatePinsSummary();
         }
 
         // Même ordre que les choix de OfficeLanguageBox : "" = langue de Windows
@@ -227,6 +257,7 @@ namespace RoboConfigurator
             TaskbarSearch = TaskbarLook.SearchModes[Math.Max(0, SearchBox.SelectedIndex)],
             TaskbarTaskView = TaskbarLook.ShowHide[Math.Max(0, TaskViewBox.SelectedIndex)],
             TaskbarWidgets = TaskbarLook.ShowHide[Math.Max(0, WidgetsBox.SelectedIndex)],
+            FileManager = SelectedFileManager,
             OfficeProduct = (OfficeProductBox.SelectedItem as OfficeProduct)?.Id ?? OfficeChoice.DefaultProduct,
             OfficeLanguage = OfficeLanguageValues[Math.Max(0, OfficeLanguageBox.SelectedIndex)],
         };
@@ -340,7 +371,7 @@ namespace RoboConfigurator
                 item.PropertyChanged += OnPinChanged;
                 _pins.Add(item);
             }
-            UpdatePinsSummary();
+            OnFileManagerChanged(null, null);
         }
 
         private void OnPinChanged(object sender, PropertyChangedEventArgs e) => UpdatePinsSummary();
@@ -350,11 +381,12 @@ namespace RoboConfigurator
         private void UpdatePinsSummary()
         {
             var pins = SelectedPins;
-            PinsCountText.Text = Lang.T($"{pins.Length} pin(s), from left to right: {TaskbarPins.Names(pins)}", $"{pins.Length} épingle(s), de gauche à droite : {TaskbarPins.Names(pins)}");
+            string names = string.Join(", ", TaskbarPins.Resolve(pins, SelectedFileManager).Select(p => p.Name));
+            PinsCountText.Text = Lang.T($"{pins.Length} pin(s), from left to right: {names}", $"{pins.Length} épingle(s), de gauche à droite : {names}");
             _items[StepNames.Taskbar].Description = pins.Length == 0
                 ? Lang.T("No pin selected: choose them in the Taskbar menu.", "Aucune épingle choisie : à choisir dans le menu Barre des tâches.")
-                : Lang.T($"Pins, in this order: {TaskbarPins.Names(pins)} (replaces the Windows pins). Applied at next sign-in.",
-                         $"Épingle dans cet ordre : {TaskbarPins.Names(pins)} (remplace les épingles de Windows). Appliqué à la prochaine ouverture de session.");
+                : Lang.T($"Pins, in this order: {names} (replaces the Windows pins). Applied at next sign-in.",
+                         $"Épingle dans cet ordre : {names} (remplace les épingles de Windows). Appliqué à la prochaine ouverture de session.");
         }
 
         private void MovePin(object sender, int offset)
@@ -489,7 +521,7 @@ namespace RoboConfigurator
         {
             ForgetPreviousRun();
             foreach (var step in _steps) step.AlreadyDone = false;
-            ApplyConfig(new RunConfig());
+            ApplyConfig(new RunConfig { FileManager = FileManagerInPlace() });
             ShowMessage(ConfigMessage, InfoBarSeverity.Success, Lang.T("Everything will be redone", "Tout sera refait"),
                 Lang.T("Completed steps and the saved settings have been forgotten.", "Les étapes déjà faites et la configuration enregistrée ont été oubliées."));
         }
