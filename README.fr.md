@@ -28,7 +28,7 @@
 <table>
 <tr>
 <td width="40%">
-<video src="https://github.com/user-attachments/assets/f2382c9c-20b5-4c00-b2ea-1323cf88c08c" controls muted></video>
+<video src="https://github.com/user-attachments/assets/23e39faa-5ba2-4ee0-ae71-06377179424b" controls muted></video>
 </td>
 <td>
 
