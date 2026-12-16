@@ -22,7 +22,7 @@ namespace RoboConfigurator.Core
 
     /// <summary>
     /// Lit Wintweak2.ini et Winappx.ini de CrapFixer et applique les entrées cochées par défaut dans l'appli.
-    /// Mettre à jour l'archive CrapFixer sur le Nextcloud suffit donc pour mettre à jour les tweaks.
+    /// Les tweaks suivent donc la version de CrapFixer choisie dans <see cref="Payloads.CrapFixerVersion"/>.
     /// </summary>
     public static class CrapFixer
     {

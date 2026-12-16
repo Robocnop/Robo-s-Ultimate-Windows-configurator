@@ -39,7 +39,7 @@ namespace RoboConfigurator.Core
 
     /// <summary>
     /// Fichiers nécessaires aux étapes. Ils sont pris dans l'exe s'ils y ont été intégrés au moment de la
-    /// compilation (dossier payloads\), sinon téléchargés depuis le Nextcloud (Ninite depuis ninite.com).
+    /// compilation (dossier payloads\), sinon téléchargés.
     /// Chaque fichier est vérifié avant usage : format, et signature numérique pour les exe.
     /// </summary>
     public static class Payloads
@@ -49,7 +49,14 @@ namespace RoboConfigurator.Core
         public const string MicrosoftSigner = "Microsoft Corporation";
 
         public static readonly Payload Ninite    = new Payload("Ninite.exe",      NiniteApps.Url(NiniteApps.Default), NiniteSigner);
-        public static readonly Payload CrapFixer = new Payload("CrapFixer.zip",   "https://nextcloud.robocnop.be/s/Czayj7x7AmdAsJj/download");
+
+        // Archive non signée : empreinte publiée par GitHub pour la version, relevée le 16/12/2026.
+        // Version figée pour pouvoir la vérifier : ses .ini pilotent des écritures en administrateur.
+        public const string CrapFixerVersion = "2.01.41";
+        public static readonly Payload CrapFixer = new Payload("CrapFixer.zip",
+            $"https://github.com/builtbybel/CrapFixer/releases/download/{CrapFixerVersion}/CrapFixer-net48.zip",
+            sha256: "6dd208a7d5759636c68b67a8eb6a10ffc82017e1da5439e181930d08b159bfcb");
+
         /// <summary>Uniquement le fichier intégré à l'exe (payloads\OfficeSetup.exe) : sinon <see cref="OfficeFor"/>.</summary>
         public static readonly Payload Office    = new Payload("OfficeSetup.exe", OfficeChoice.Url(OfficeChoice.DefaultProduct, "en-us", "x64"), MicrosoftSigner);
 

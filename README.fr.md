@@ -123,8 +123,8 @@ Une fois lancée, la configuration se déroule seule jusqu'à la fin : seul Nini
 | **Activation** | Peut d'abord passer Windows Famille en Pro (redémarrage, puis relancer l'application). Si Windows n'est pas activé : installe la clé fournie, sinon la clé OEM enregistrée dans le BIOS (PC de marque) | Oui |
 
 Pour CrapFixer, l'application lit directement ses fichiers `Wintweak2.ini` et `Winappx.ini` et applique les
-entrées cochées par défaut dans l'appli. Mettre à jour l'archive CrapFixer sur le Nextcloud suffit donc pour
-mettre à jour les tweaks.
+entrées cochées par défaut dans l'appli. L'archive vient de la version officielle publiée
+sur GitHub (version figée, SHA-256 vérifié).
 
 ### Changer de gestionnaire de fichiers
 

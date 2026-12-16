@@ -1,6 +1,6 @@
 # Fichiers intégrés à l'exe (optionnel)
 
-Par défaut, l'application télécharge ses fichiers au moment de la configuration : Ninite depuis ninite.com, Office depuis les serveurs de Microsoft (dans la langue du PC), BatteryHub depuis GitHub, CrapFixer et le script d'activation depuis le Nextcloud.
+Par défaut, l'application télécharge ses fichiers au moment de la configuration : Ninite depuis ninite.com, Office depuis les serveurs de Microsoft (dans la langue du PC), BatteryHub et CrapFixer depuis GitHub, et le script d'activation depuis le Nextcloud.
 
 Pour un exe qui fonctionne **sans Internet**, déposer ici un ou plusieurs de ces fichiers avant de lancer `build.ps1` :
 

@@ -63,6 +63,15 @@ namespace RoboConfigurator.Tests
         }
 
         [Fact]
+        public void CrapFixer_IsThePinnedOfficialRelease()
+        {
+            var payload = Payloads.ForStep(StepNames.CrapFixer, new RunConfig());
+            Assert.Same(Payloads.CrapFixer, payload);
+            Assert.Equal($"https://github.com/builtbybel/CrapFixer/releases/download/{Payloads.CrapFixerVersion}/CrapFixer-net48.zip", payload.Url);
+            Assert.Equal(64, payload.Sha256.Length);
+        }
+
+        [Fact]
         public void Sha256_Checked()
         {
             string path = Write("a.cmd", "@echo off");
