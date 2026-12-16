@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using System.IO.Compression;
 using System.Linq;
 using System.Net;
 using System.Net.Http;
@@ -39,7 +40,7 @@ namespace RoboConfigurator.Core
 
     /// <summary>
     /// Fichiers nécessaires aux étapes. Ils sont pris dans l'exe s'ils y ont été intégrés au moment de la
-    /// compilation (dossier payloads\), sinon téléchargés depuis le Nextcloud (Ninite depuis ninite.com).
+    /// compilation (dossier payloads\), sinon téléchargés.
     /// Chaque fichier est vérifié avant usage : format, et signature numérique pour les exe.
     /// </summary>
     public static class Payloads
@@ -49,7 +50,14 @@ namespace RoboConfigurator.Core
         public const string MicrosoftSigner = "Microsoft Corporation";
 
         public static readonly Payload Ninite    = new Payload("Ninite.exe",      NiniteApps.Url(NiniteApps.Default), NiniteSigner);
-        public static readonly Payload CrapFixer = new Payload("CrapFixer.zip",   "https://nextcloud.robocnop.be/s/Czayj7x7AmdAsJj/download");
+
+        // Archive non signée : empreinte publiée par GitHub pour la version, relevée le 16/12/2026.
+        // Version figée pour pouvoir la vérifier : ses .ini pilotent des écritures en administrateur.
+        public const string CrapFixerVersion = "2.01.41";
+        public static readonly Payload CrapFixer = new Payload("CrapFixer.zip",
+            $"https://github.com/builtbybel/CrapFixer/releases/download/{CrapFixerVersion}/CrapFixer-net48.zip",
+            sha256: "6dd208a7d5759636c68b67a8eb6a10ffc82017e1da5439e181930d08b159bfcb");
+
         /// <summary>Uniquement le fichier intégré à l'exe (payloads\OfficeSetup.exe) : sinon <see cref="OfficeFor"/>.</summary>
         public static readonly Payload Office    = new Payload("OfficeSetup.exe", OfficeChoice.Url(OfficeChoice.DefaultProduct, "en-us", "x64"), MicrosoftSigner);
 
@@ -66,7 +74,9 @@ namespace RoboConfigurator.Core
             return new Payload(OfficeChoice.FileName(config.OfficeProduct, language, platform),
                                OfficeChoice.Url(config.OfficeProduct, language, platform), MicrosoftSigner);
         }
-        public static readonly Payload Mas       = new Payload("MAS_AIO.cmd",     "https://nextcloud.robocnop.be/s/mZQFfJ5YzBX5JeR/download");
+        public const string MasUrl = "https://dev.azure.com/massgrave/Microsoft-Activation-Scripts/_apis/git/repositories/Microsoft-Activation-Scripts/items?$format=zip";
+        public static readonly Payload Mas       = new Payload("MAS.zip",         MasUrl);
+        public static readonly Payload MasScript = new Payload("MAS_AIO.cmd",     MasUrl);
         // Installateur non signé : son empreinte est celle publiée dans le SHA256SUMS.txt signé de la version (relevée le 28/11/2026).
         // Version figée pour pouvoir la vérifier ; BatteryHub se met ensuite à jour tout seul (mises à jour signées).
         public const string BatteryHubVersion = "1.5.1";
@@ -186,6 +196,63 @@ namespace RoboConfigurator.Core
                 }
             }
             throw new Exception(Lang.T($"Could not download {payload.File}: {Describe(last)}", $"Impossible de télécharger {payload.File} : {Describe(last)}"));
+        }
+
+        /// <summary>
+        /// Récupère le script MAS_AIO.cmd : intégré directement dans payloads\MAS_AIO.cmd s'il est présent,
+        /// sinon extrait depuis l'archive MAS.zip téléchargée (ou intégrée dans payloads\MAS.zip).
+        /// </summary>
+        internal static string EnsureMasScript(string dir)
+        {
+            if (IsEmbedded(MasScript)) return Ensure(MasScript, dir);
+            string zipPath = Ensure(Mas, dir);
+            return ExtractMasScript(zipPath, dir);
+        }
+
+        internal static string ExtractMasScript(string zipPath, string dir)
+        {
+            string target = Path.Combine(dir, MasScript.File);
+            string part = target + ".part";
+            if (System.IO.File.Exists(target))
+            {
+                try
+                {
+                    string check = Verify(MasScript, target);
+                    Log.Ok(Lang.T($"{MasScript.File} already present ({check})", $"{MasScript.File} déjà présent ({check})"));
+                    return target;
+                }
+                catch (InvalidPayloadException)
+                {
+                    System.IO.File.Delete(target);
+                }
+            }
+
+            using (var archive = ZipFile.OpenRead(zipPath))
+            {
+                var entry = archive.Entries.FirstOrDefault(e =>
+                    Path.GetFileName(e.FullName).Equals(MasScript.File, StringComparison.OrdinalIgnoreCase));
+                if (entry == null)
+                    throw new InvalidPayloadException(Lang.T($"{MasScript.File} not found in {Path.GetFileName(zipPath)}",
+                                                             $"{MasScript.File} introuvable dans {Path.GetFileName(zipPath)}"));
+
+                using (var input = entry.Open())
+                using (var output = System.IO.File.Create(part))
+                    input.CopyTo(output);
+            }
+
+            try
+            {
+                string check = Verify(MasScript, part);
+                MoveInPlace(part, target);
+                Log.Ok(Lang.T($"{MasScript.File} extracted from {Path.GetFileName(zipPath)} ({check})",
+                              $"{MasScript.File} extrait de {Path.GetFileName(zipPath)} ({check})"));
+                return target;
+            }
+            catch
+            {
+                try { System.IO.File.Delete(part); } catch (Exception) { }
+                throw;
+            }
         }
 
         /// <summary>

@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using System.IO.Compression;
 using System.Net;
 using System.Text;
 using RoboConfigurator.Core;
@@ -63,6 +64,15 @@ namespace RoboConfigurator.Tests
         }
 
         [Fact]
+        public void CrapFixer_IsThePinnedOfficialRelease()
+        {
+            var payload = Payloads.ForStep(StepNames.CrapFixer, new RunConfig());
+            Assert.Same(Payloads.CrapFixer, payload);
+            Assert.Equal($"https://github.com/builtbybel/CrapFixer/releases/download/{Payloads.CrapFixerVersion}/CrapFixer-net48.zip", payload.Url);
+            Assert.Equal(64, payload.Sha256.Length);
+        }
+
+        [Fact]
         public void Sha256_Checked()
         {
             string path = Write("a.cmd", "@echo off");
@@ -109,6 +119,55 @@ namespace RoboConfigurator.Tests
             Lang.Set("en");
             var ex = new Exception("outer", new WebException("raw", WebExceptionStatus.NameResolutionFailure));
             Assert.Contains("no Internet connection", Payloads.Describe(ex));
+        }
+
+        private string WriteZip(string name, string entryName, string content)
+        {
+            string path = _dir.File(name);
+            using (var stream = File.Create(path))
+            using (var archive = new ZipArchive(stream, ZipArchiveMode.Create))
+            {
+                var entry = archive.CreateEntry(entryName);
+                using (var writer = new StreamWriter(entry.Open(), Encoding.ASCII))
+                    writer.Write(content);
+            }
+            return path;
+        }
+
+        [Fact]
+        public void MasPayload_UsesAzureDevOpsZip()
+        {
+            Assert.Equal("MAS.zip", Payloads.Mas.File);
+            Assert.Equal("https://dev.azure.com/massgrave/Microsoft-Activation-Scripts/_apis/git/repositories/Microsoft-Activation-Scripts/items?$format=zip", Payloads.Mas.Url);
+            Assert.DoesNotContain("nextcloud", Payloads.Mas.Url);
+        }
+
+        [Fact]
+        public void ExtractMasScript_ExtractsFromArchiveAndReusesValidFile()
+        {
+            string zip = WriteZip("MAS.zip", "MAS/All-In-One-Version-KL/MAS_AIO.cmd", "@echo off\r\necho MAS");
+            string script = Payloads.ExtractMasScript(zip, _dir.Path);
+
+            Assert.Equal(_dir.File("MAS_AIO.cmd"), script);
+            Assert.Equal("@echo off\r\necho MAS", File.ReadAllText(script));
+            Assert.False(File.Exists(script + ".part"));
+
+            // Un fichier déjà extrait et valide est réutilisé tel quel
+            File.WriteAllText(script, "@echo off\r\necho cached");
+            Assert.Equal(script, Payloads.ExtractMasScript(zip, _dir.Path));
+            Assert.Equal("@echo off\r\necho cached", File.ReadAllText(script));
+        }
+
+        [Fact]
+        public void ExtractMasScript_RejectsMissingOrInvalidEntry()
+        {
+            string missingZip = WriteZip("missing.zip", "README.md", "hi");
+            Assert.Throws<InvalidPayloadException>(() => Payloads.ExtractMasScript(missingZip, _dir.Path));
+
+            string htmlZip = WriteZip("html.zip", "MAS/All-In-One-Version-KL/MAS_AIO.cmd", "<html>error</html>");
+            Assert.Throws<InvalidPayloadException>(() => Payloads.ExtractMasScript(htmlZip, _dir.Path));
+            Assert.False(File.Exists(_dir.File("MAS_AIO.cmd")));
+            Assert.False(File.Exists(_dir.File("MAS_AIO.cmd.part")));
         }
     }
 }

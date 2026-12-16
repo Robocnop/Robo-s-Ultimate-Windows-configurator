@@ -119,8 +119,8 @@ shows its progress, and a detailed log is available in the app.
 | **Activation** | Optionally switches Windows Home to Pro first (restart, then run the app again). If Windows is not activated: installs the key provided, otherwise the OEM key stored in the BIOS (branded PCs) | Yes |
 
 For CrapFixer, the app reads its `Wintweak2.ini` and `Winappx.ini` files directly and applies the entries
-that are selected by default in CrapFixer. Updating the CrapFixer archive on the Nextcloud is therefore
-enough to update the tweaks.
+that are selected by default in CrapFixer. The archive comes from the official GitHub release (pinned version,
+SHA-256 checked).
 
 ### Switching file manager
 
