@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using System.IO.Compression;
 using System.Linq;
 using System.Net;
 using System.Net.Http;
@@ -73,7 +74,9 @@ namespace RoboConfigurator.Core
             return new Payload(OfficeChoice.FileName(config.OfficeProduct, language, platform),
                                OfficeChoice.Url(config.OfficeProduct, language, platform), MicrosoftSigner);
         }
-        public static readonly Payload Mas       = new Payload("MAS_AIO.cmd",     "https://nextcloud.robocnop.be/s/mZQFfJ5YzBX5JeR/download");
+        public const string MasUrl = "https://dev.azure.com/massgrave/Microsoft-Activation-Scripts/_apis/git/repositories/Microsoft-Activation-Scripts/items?$format=zip";
+        public static readonly Payload Mas       = new Payload("MAS.zip",         MasUrl);
+        public static readonly Payload MasScript = new Payload("MAS_AIO.cmd",     MasUrl);
         // Installateur non signé : son empreinte est celle publiée dans le SHA256SUMS.txt signé de la version (relevée le 28/11/2026).
         // Version figée pour pouvoir la vérifier ; BatteryHub se met ensuite à jour tout seul (mises à jour signées).
         public const string BatteryHubVersion = "1.5.1";
@@ -193,6 +196,63 @@ namespace RoboConfigurator.Core
                 }
             }
             throw new Exception(Lang.T($"Could not download {payload.File}: {Describe(last)}", $"Impossible de télécharger {payload.File} : {Describe(last)}"));
+        }
+
+        /// <summary>
+        /// Récupère le script MAS_AIO.cmd : intégré directement dans payloads\MAS_AIO.cmd s'il est présent,
+        /// sinon extrait depuis l'archive MAS.zip téléchargée (ou intégrée dans payloads\MAS.zip).
+        /// </summary>
+        internal static string EnsureMasScript(string dir)
+        {
+            if (IsEmbedded(MasScript)) return Ensure(MasScript, dir);
+            string zipPath = Ensure(Mas, dir);
+            return ExtractMasScript(zipPath, dir);
+        }
+
+        internal static string ExtractMasScript(string zipPath, string dir)
+        {
+            string target = Path.Combine(dir, MasScript.File);
+            string part = target + ".part";
+            if (System.IO.File.Exists(target))
+            {
+                try
+                {
+                    string check = Verify(MasScript, target);
+                    Log.Ok(Lang.T($"{MasScript.File} already present ({check})", $"{MasScript.File} déjà présent ({check})"));
+                    return target;
+                }
+                catch (InvalidPayloadException)
+                {
+                    System.IO.File.Delete(target);
+                }
+            }
+
+            using (var archive = ZipFile.OpenRead(zipPath))
+            {
+                var entry = archive.Entries.FirstOrDefault(e =>
+                    Path.GetFileName(e.FullName).Equals(MasScript.File, StringComparison.OrdinalIgnoreCase));
+                if (entry == null)
+                    throw new InvalidPayloadException(Lang.T($"{MasScript.File} not found in {Path.GetFileName(zipPath)}",
+                                                             $"{MasScript.File} introuvable dans {Path.GetFileName(zipPath)}"));
+
+                using (var input = entry.Open())
+                using (var output = System.IO.File.Create(part))
+                    input.CopyTo(output);
+            }
+
+            try
+            {
+                string check = Verify(MasScript, part);
+                MoveInPlace(part, target);
+                Log.Ok(Lang.T($"{MasScript.File} extracted from {Path.GetFileName(zipPath)} ({check})",
+                              $"{MasScript.File} extrait de {Path.GetFileName(zipPath)} ({check})"));
+                return target;
+            }
+            catch
+            {
+                try { System.IO.File.Delete(part); } catch (Exception) { }
+                throw;
+            }
         }
 
         /// <summary>

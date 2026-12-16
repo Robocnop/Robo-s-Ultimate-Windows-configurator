@@ -1293,7 +1293,7 @@ namespace RoboConfigurator.Core
             Log.Warn(Lang.T("Windows is not activated: downloading the activation script...", "Windows n'est pas activé : téléchargement du script d'activation..."));
             try
             {
-                string script = Payloads.Ensure(Payloads.Mas, _workDir);
+                string script = Payloads.EnsureMasScript(_workDir);
                 Detail(key, Lang.T("Activating Windows (HWID)...", "Activation de Windows (HWID)..."));
                 Log.Info(Lang.T("Starting Windows activation (option 1 - HWID)...", "Lancement de l'activation Windows (option 1 - HWID)..."));
                 SystemInfo.RunVisible(SystemInfo.SystemExe("cmd.exe"), $"/c \"{script}\" /HWID", TimeSpan.FromMinutes(15));
@@ -1660,7 +1660,7 @@ namespace RoboConfigurator.Core
                     // Le script d'activation n'est téléchargé que si Windows n'est pas activé : son lien est vérifié sans bloquer
                     if (CheckLinksInSimulation)
                     {
-                        try { Log.Ok(Payloads.CheckLink(Payloads.Mas)); }
+                        try { Log.Ok(Payloads.CheckLink(Payloads.IsEmbedded(Payloads.MasScript) ? Payloads.MasScript : Payloads.Mas)); }
                         catch (Exception ex) { Log.Warn(ex.Message); }
                     }
                     break;
